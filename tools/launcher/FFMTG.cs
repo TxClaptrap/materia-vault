@@ -1,8 +1,8 @@
-// FF-MTG - aplicacion de escritorio (Windows Forms + WebView2).
+// Materia Vault - aplicacion de escritorio (Windows Forms + WebView2).
 //
 // Un solo .exe que lleva la app dentro:
 //   - La primera vez extrae el paquete (ZIP pegado al final del exe) en una
-//     carpeta "FF-MTG" junto al ejecutable, con una ventanita de progreso.
+//     carpeta "MateriaVault" junto al ejecutable, con una ventanita de progreso.
 //   - Arranca el servidor local SIN consola.
 //   - Abre una ventana de Windows con la app dentro (WebView2).
 //   - Al cerrar la ventana, para el servidor.
@@ -15,10 +15,12 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.IO.Compression;
+using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
@@ -26,7 +28,8 @@ using Microsoft.Web.WebView2.WinForms;
 
 static class Program
 {
-    public const int Port = 8765;
+    //: Puerto por defecto. Si esta ocupado por OTRA instalacion, se busca otro.
+    public static int Port = 8765;
     const string AppFolder = "MateriaVault";
     //: Carpeta antigua (antes se llamaba FF-MTG): se renombra sin perder datos.
     const string LegacyFolder = "FF-MTG";
@@ -115,7 +118,7 @@ static class Program
         Application.SetCompatibleTextRenderingDefault(false);
         // Si algo falla, avisar en vez de cerrarse en silencio.
         Application.ThreadException += (s, e) =>
-            MessageBox.Show(e.Exception.ToString(), "FF-MTG",
+            MessageBox.Show(e.Exception.ToString(), "Materia Vault",
                             MessageBoxButtons.OK, MessageBoxIcon.Error);
 
         string exePath = Process.GetCurrentProcess().MainModule.FileName;
@@ -140,10 +143,10 @@ static class Program
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "No se pudo instalar FF-MTG:\n\n" + ex.Message +
+                    "No se pudo instalar Materia Vault:\n\n" + ex.Message +
                     "\n\nPrueba a mover el .exe a una carpeta con permisos " +
                     "(por ejemplo el Escritorio) y vuelve a abrirlo.",
-                    "FF-MTG", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    "Materia Vault", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
         }
@@ -176,11 +179,27 @@ static class Program
         }
         catch { }
 
-        bool alreadyRunning = PortOpen();
+        bool alreadyRunning = false;
+        int port = 8765;
+        if (PortOpen(port))
+        {
+            // Solo se reutiliza el servidor si es ESTA instalacion. Si en el
+            // puerto hay otra copia de la app (u otro programa), se arranca
+            // uno propio en otro puerto para no mezclar colecciones.
+            string remote = ServerInstance(port);
+            string local = LocalInstance(target);
+            alreadyRunning = remote != null && remote == local;
+        }
+        if (!alreadyRunning)
+        {
+            port = FindFreePort(8765);
+        }
+        Port = port;
+
         Process server = null;
         if (!alreadyRunning)
         {
-            var psi = new ProcessStartInfo(python, "-m app.cli serve")
+            var psi = new ProcessStartInfo(python, "-m app.cli serve --port " + port)
             {
                 WorkingDirectory = target,
                 UseShellExecute = false,
@@ -195,13 +214,13 @@ static class Program
             catch (Exception ex)
             {
                 MessageBox.Show("No se pudo arrancar el servidor:\n\n" + ex.Message,
-                    "FF-MTG", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    "Materia Vault", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
             if (!WaitForPort(40000))
             {
                 MessageBox.Show("El servidor no arranco a tiempo.",
-                    "FF-MTG", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    "Materia Vault", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 try { server.Kill(); } catch { }
                 return;
             }
@@ -228,7 +247,7 @@ static class Program
 
         if (!firstRun)
         {
-            splash.SetStatus("Actualizando FF-MTG...");
+            splash.SetStatus("Actualizando Materia Vault...");
             Application.DoEvents();
         }
 
@@ -331,13 +350,13 @@ static class Program
         }
     }
 
-    static bool PortOpen()
+    static bool PortOpen(int port)
     {
         try
         {
             using (var client = new TcpClient())
             {
-                var task = client.ConnectAsync("127.0.0.1", Port);
+                var task = client.ConnectAsync("127.0.0.1", port);
                 if (!task.Wait(800)) return false;
                 return client.Connected;
             }
@@ -348,12 +367,67 @@ static class Program
         }
     }
 
+    //: Primer puerto libre a partir de `start` (para no pisar otra instalacion).
+    static int FindFreePort(int start)
+    {
+        for (int port = start; port < start + 40; port++)
+        {
+            if (!PortOpen(port)) return port;
+        }
+        return start;
+    }
+
+    //: Identificador de la instalacion que escucha en ese puerto (null si no es nuestra).
+    static string ServerInstance(int port)
+    {
+        try
+        {
+            var request = (HttpWebRequest)WebRequest.Create(
+                "http://127.0.0.1:" + port + "/api/health");
+            request.Timeout = 2000;
+            request.ReadWriteTimeout = 2000;
+            using (var response = (HttpWebResponse)request.GetResponse())
+            using (var reader = new StreamReader(response.GetResponseStream()))
+            {
+                string body = reader.ReadToEnd();
+                var match = Regex.Match(body, "\"instance\"\\s*:\\s*\"([^\"]+)\"");
+                return match.Success ? match.Groups[1].Value : null;
+            }
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    //: Identificador guardado en data/.instance de esta carpeta (lo crea si falta).
+    static string LocalInstance(string target)
+    {
+        try
+        {
+            string path = Path.Combine(target, "data", ".instance");
+            if (File.Exists(path))
+            {
+                string value = File.ReadAllText(path).Trim();
+                if (value.Length > 0) return value;
+            }
+            string created = Guid.NewGuid().ToString("N");
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            File.WriteAllText(path, created);
+            return created;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     static bool WaitForPort(int timeoutMs)
     {
         var deadline = Environment.TickCount + timeoutMs;
         while (Environment.TickCount < deadline)
         {
-            if (PortOpen()) return true;
+            if (PortOpen(Port)) return true;
             Thread.Sleep(250);
         }
         return false;
@@ -409,7 +483,7 @@ class SplashForm : Form
 
         _label = new Label
         {
-            Text = "Instalando FF-MTG...",
+            Text = "Instalando Materia Vault...",
             ForeColor = Color.White,
             AutoSize = false,
             Bounds = new Rectangle(24, 24, 372, 24),
@@ -538,7 +612,7 @@ class MainForm : Form
                 MessageBox.Show(
                     "No se pudo abrir la ventana de la app.\n\n" + ex.Message +
                     "\n\nHace falta el runtime de WebView2 (viene con Edge).",
-                    "FF-MTG", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    "Materia Vault", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 Close();
             }
         };
@@ -637,7 +711,7 @@ class TitleBar : Panel
     [DllImport("user32.dll")]
     static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
 
-    public string Title = "FF-MTG";
+    public string Title = "Materia Vault";
     public Image Icon;
     public bool IsMaximized;
     public Action OnMinimize;

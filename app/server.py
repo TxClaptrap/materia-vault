@@ -231,7 +231,14 @@ class Api:
 
     # -- endpoints ---------------------------------------------------------
     def health(self, **_):
-        return self._json({"ok": True, "version": "0.1.0"})
+        # `instance` identifica ESTA instalacion: el lanzador lo usa para no
+        # engancharse al servidor de otra copia (o de otro programa) que ya
+        # este escuchando en el mismo puerto.
+        return self._json({
+            "ok": True,
+            "version": "0.1.0",
+            "instance": config.instance_id(),
+        })
 
     def license_text(self, **_):
         """Licencia del proyecto (MIT), para el enlace del pie."""

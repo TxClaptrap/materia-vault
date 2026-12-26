@@ -44,11 +44,34 @@ if ([int]$parts[0] -lt 3 -or ([int]$parts[0] -eq 3 -and [int]$parts[1] -lt 10)) 
     exit 1
 }
 
+# Si el puerto por defecto esta ocupado (otra copia de la app u otro programa),
+# se usa el siguiente libre para no mezclar colecciones ni fallar al arrancar.
+function Test-PortBusy([int]$port) {
+    try {
+        $client = New-Object System.Net.Sockets.TcpClient
+        $iar = $client.BeginConnect('127.0.0.1', $port, $null, $null)
+        $ok = $iar.AsyncWaitHandle.WaitOne(400)
+        $busy = $ok -and $client.Connected
+        $client.Close()
+        return $busy
+    } catch {
+        return $false
+    }
+}
+
+$port = 8765
+while ((Test-PortBusy $port) -and $port -lt 8805) { $port++ }
+$url = "http://127.0.0.1:$port/"
+
 Write-Host ""
 Write-Host "  Materia Vault · gestor local de la coleccion Final Fantasy" -ForegroundColor Cyan
 Write-Host "  Python $version · datos en .\data" -ForegroundColor DarkGray
+if ($port -ne 8765) {
+    Write-Host "  El puerto 8765 estaba ocupado: usando el $port." -ForegroundColor Yellow
+}
+Write-Host "  Abriendo $url" -ForegroundColor DarkGray
 Write-Host "  Pulsa Ctrl+C para parar." -ForegroundColor DarkGray
 Write-Host ""
 
-& $python.Exe @($python.Args) -m app.cli serve --open
+& $python.Exe @($python.Args) -m app.cli serve --open --port $port
 exit $LASTEXITCODE

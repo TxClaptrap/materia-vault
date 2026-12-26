@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import os
+import uuid
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -100,6 +101,29 @@ def ensure_dirs() -> None:
     for path in (data_dir(), cache_dir(), image_cache_dir(), icon_cache_dir(),
                  log_dir(), backup_dir(), CONFIG_DIR):
         path.mkdir(parents=True, exist_ok=True)
+
+
+def instance_id() -> str:
+    """Identificador estable de esta instalacion (para el lanzador del .exe).
+
+    Vive en `data/.instance`. Sirve para que el lanzador sepa si el servidor
+    que ya escucha en el puerto es SU servidor o el de otra copia de la app.
+    """
+    path = data_dir() / ".instance"
+    try:
+        if path.exists():
+            value = path.read_text(encoding="utf-8").strip()
+            if value:
+                return value
+    except OSError:
+        pass
+    value = uuid.uuid4().hex
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(value, encoding="utf-8")
+    except OSError:
+        pass
+    return value
 
 
 def load_settings() -> dict:

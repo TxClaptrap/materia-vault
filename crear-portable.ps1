@@ -81,6 +81,12 @@ if ($Limpio) {
     Write-Step "sincronizando catalogo de Scryfall (tarda unos minutos)"
     & $py -m app.cli sync-catalog
     if ($LASTEXITCODE -ne 0) { throw "Fallo 'sync-catalog'" }
+    Write-Step "curando candidatas (sets genericos)"
+    & $py -m app.cli curate
+    if ($LASTEXITCODE -ne 0) { throw "Fallo 'curate'" }
+    Write-Step "auditando el catalogo contra all_cards (descarga el bulk)"
+    & $py -m app.cli audit-bulk --apply
+    if ($LASTEXITCODE -ne 0) { throw "Fallo 'audit-bulk'" }
 } else {
     Write-Step "copiando la base de datos (backup API de SQLite)"
     $dbSrc = Join-Path $root "data\ffmtg.db"
@@ -113,6 +119,17 @@ $settings = Join-Path $root "config\settings.json"
 if (-not $Limpio -and (Test-Path $settings)) {
     Copy-Item $settings (Join-Path $build "config\settings.json") -Force
 }
+
+# --- limpieza antes de comprimir -------------------------------------------
+# El bulk de Scryfall (~200 MB), las copias y los logs no van en el paquete.
+foreach ($sub in @("cache\bulk", "backups", "logs")) {
+    $path = Join-Path $build "data\$sub"
+    if (Test-Path $path) {
+        Write-Step "excluyendo data\$sub"
+        Remove-Item $path -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+New-Item -ItemType Directory -Force -Path (Join-Path $build "data\logs") | Out-Null
 
 # --- comprimir --------------------------------------------------------------
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null

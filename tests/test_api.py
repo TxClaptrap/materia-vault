@@ -31,6 +31,14 @@ class TestApiBasics(ApiTestCase):
         status, payload, _ = self.call("GET", "/api/health")
         self.assertEqual(status, 200)
         self.assertTrue(payload["ok"])
+        # `instance` permite al lanzador no engancharse a otra instalacion.
+        self.assertTrue(payload.get("instance"))
+        self.assertGreaterEqual(len(payload["instance"]), 16)
+
+    def test_health_instance_es_estable(self):
+        _, first, _ = self.call("GET", "/api/health")
+        _, second, _ = self.call("GET", "/api/health")
+        self.assertEqual(first["instance"], second["instance"])
 
     def test_summary(self):
         status, payload, _ = self.call("GET", "/api/summary")

@@ -90,4 +90,15 @@ una base antigua nunca rompe.
 3. Si el `.exe` trae código más nuevo que el de la carpeta de datos, lo
    actualiza (payload ZIP al final del ejecutable) sin tocar `data/`.
 
+**Un servidor por instalación.** Cada instalación guarda un identificador en
+`data/.instance` y lo publica en `/api/health`. Si el puerto 8765 ya está
+ocupado, el lanzador comprueba si el servidor que responde es el suyo:
+
+- mismo identificador → reutiliza ese servidor (dos ventanas, una colección);
+- otro identificador u otro programa → arranca su propio servidor en el
+  siguiente puerto libre (8766, 8767…).
+
+Así dos copias de la app (o un `.exe` recién descargado y un portable ya
+abierto) nunca mezclan colecciones.
+
 Ver [`build.md`](build.md).

@@ -61,8 +61,13 @@ Cómo funciona:
    final del `.exe`** con 8 bytes de longitud al final.
 3. Al arrancar, el lanzador comprueba la versión del payload: si es más nueva
    que la del `data\` del usuario, actualiza el código **sin tocar `data/`**.
-4. Busca un puerto libre, arranca `python -m app.cli serve` y abre la ventana
-   WebView2.
+4. Busca un puerto libre, arranca `python -m app.cli serve --port N` y abre la
+   ventana WebView2.
+
+Si el puerto 8765 ya está ocupado por **otra** instalación (otro `.exe`, un
+portable, o cualquier otro programa), el lanzador no se engancha: arranca su
+propio servidor en el siguiente puerto libre. Lo decide comparando el
+identificador de `data/.instance` con el que publica `/api/health`.
 
 El `.exe` crea una regla de firewall por puerto para no volver a preguntar cada
 vez que cambia el puerto.
