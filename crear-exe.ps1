@@ -2,9 +2,9 @@
     crear-exe.ps1
     Genera un UNICO ejecutable (dist\MateriaVault.exe) que lleva la app dentro:
 
-      - Al abrirlo la primera vez, extrae todo en una carpeta "FF-MTG"
+      - Al abrirlo la primera vez, extrae todo en una carpeta "MateriaVault"
         junto al .exe.
-      - Despues arranca el servidor local y abre el navegador.
+      - Despues arranca el servidor local y abre la ventana.
       - Las siguientes veces solo arranca (no vuelve a extraer).
 
     El .exe es un lanzador pequeno con el ZIP portable pegado al final.
@@ -14,11 +14,15 @@
     asi que lo que se empaqueta aqui sirve para las dos.
 
     Uso:
-      .\crear-exe.ps1
-      .\crear-exe.ps1 -SinCacheImagenes   (exe pequeno, sin imagenes)
+      .\crear-exe.ps1                       (tu coleccion personal)
+      .\crear-exe.ps1 -Limpio               (version publica: catalogo + imagenes)
+      .\crear-exe.ps1 -Payload <ruta.zip>   (reutiliza un portable ya montado)
+      .\crear-exe.ps1 -SinCacheImagenes     (exe pequeno, sin imagenes)
 #>
 param(
+    [switch]$Limpio,
     [switch]$SinCacheImagenes,
+    [string]$Payload = "",
     [string]$Destino = "dist"
 )
 
@@ -45,16 +49,23 @@ New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 Remove-Item $payloadDir -Recurse -Force -ErrorAction SilentlyContinue
 
 Write-Host ""
-Write-Host "  FF-MTG - creando ejecutable" -ForegroundColor Cyan
+Write-Host "  Materia Vault - creando ejecutable" -ForegroundColor Cyan
 Write-Host ""
 
-# 1) ZIP portable (reutiliza crear-portable.ps1)
-$portableArgs = @{ Destino = $payloadDir }
-if ($SinCacheImagenes) { $portableArgs['SinCacheImagenes'] = $true }
-& (Join-Path $root 'crear-portable.ps1') @portableArgs | Out-Null
+# 1) ZIP portable: se reutiliza uno ya montado o se genera ahora
+if ($Payload -ne "") {
+    if (-not (Test-Path $Payload)) { throw "No existe el payload: $Payload" }
+    $zip = Get-Item $Payload
+    Write-Host "  reutilizando payload: $($zip.Name)" -ForegroundColor Cyan
+} else {
+    $portableArgs = @{ Destino = $payloadDir }
+    if ($SinCacheImagenes) { $portableArgs['SinCacheImagenes'] = $true }
+    if ($Limpio) { $portableArgs['Limpio'] = $true }
+    & (Join-Path $root 'crear-portable.ps1') @portableArgs | Out-Null
 
-$zip = Get-ChildItem $payloadDir -Filter 'ff-mtg-portable-*.zip' |
-    Sort-Object LastWriteTime | Select-Object -Last 1
+    $zip = Get-ChildItem $payloadDir -Filter '*-portable-*.zip' |
+        Sort-Object LastWriteTime | Select-Object -Last 1
+}
 if (-not $zip) { throw "No se genero el ZIP portable." }
 
 # El mismo paquete sirve para el APK: se guarda en dist con nombre fijo.
