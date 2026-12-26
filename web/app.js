@@ -1165,12 +1165,46 @@ async function loadMissing() {
 
 function renderPager(id, data, go) {
   const totalPages = Math.max(1, Math.ceil(data.total / data.per_page));
+  const page = Math.min(Math.max(1, Number(data.page) || 1), totalPages);
   const el = document.getElementById(id);
-  el.innerHTML = `
-    <button class="btn btn-sm" ${data.page <= 1 ? "disabled" : ""} data-go="${data.page - 1}">‹ Anterior</button>
-    <span class="muted">Página ${data.page} de ${totalPages}</span>
-    <button class="btn btn-sm" ${data.page >= totalPages ? "disabled" : ""} data-go="${data.page + 1}">Siguiente ›</button>
-  `;
+  if (!el) return;
+
+  const button = (label, target, options = {}) => {
+    const cls = `btn btn-sm pager-btn${options.active ? " active" : ""}`;
+    const dis = options.disabled ? " disabled" : "";
+    const title = options.title ? ` title="${esc(options.title)}"` : "";
+    return `<button type="button" class="${cls}"${dis}${title} data-go="${target}">${label}</button>`;
+  };
+
+  const parts = [];
+  parts.push(button("‹", page - 1, { disabled: page <= 1, title: "Página anterior" }));
+
+  // Siempre la primera y la ultima, mas una ventana alrededor de la actual.
+  const numbers = new Set([1, totalPages]);
+  for (let i = page - 2; i <= page + 2; i++) {
+    if (i >= 1 && i <= totalPages) numbers.add(i);
+  }
+  const sorted = [...numbers].sort((a, b) => a - b);
+  let previous = 0;
+  for (const n of sorted) {
+    if (previous && n - previous > 1) {
+      // Hueco: se puede saltar 10 paginas hacia atras o hacia delante.
+      const forward = n > page;
+      const target = forward
+        ? Math.min(totalPages, previous + 10)
+        : Math.max(1, n - 10);
+      const hint = `Ir a la página ${target}`;
+      parts.push(`<button type="button" class="pager-gap" data-go="${target}"
+                        title="${esc(hint)}" aria-label="${esc(hint)}">…</button>`);
+    }
+    parts.push(button(String(n), n, { active: n === page }));
+    previous = n;
+  }
+
+  parts.push(button("›", page + 1, { disabled: page >= totalPages, title: "Página siguiente" }));
+
+  el.innerHTML = parts.join("")
+    + `<span class="muted pager-info">Página ${page} de ${totalPages}</span>`;
   el.querySelectorAll("button[data-go]").forEach((b) =>
     b.addEventListener("click", () => go(Number(b.dataset.go)))
   );

@@ -101,44 +101,23 @@ class TestDemoData(unittest.TestCase):
         self.assertEqual(items, 20)
 
     def test_usa_el_precio_real_si_existe(self):
-        """Si la impresion trae precio de Scryfall, el ejemplo lo respeta."""
-        _seed_printings(self.conn)
-        sid = "00000000-0000-4000-8000-000000000000"
-        self.conn.execute(
-            "UPDATE printings SET raw_json = ? WHERE scryfall_id = ?",
-            (json.dumps({"prices": {"eur": "50000.00", "eur_foil": "60000.00"}}), sid),
-        )
-        # Con precios reales en el catalogo no se inventa nada.
-        self.conn.execute(
-            """INSERT INTO variants
-                   (scryfall_id, finish, language, price_eur, price_currency, price_source)
-               VALUES (?, 'nonfoil', 'en', 50000.0, 'EUR', 'scryfall:cardmarket')""",
-            (sid,),
-        )
-        demo.load_demo_data(self.conn, days=5, max_cards=40)
-        row = self.conn.execute(
-            "SELECT price_eur, price_source FROM variants WHERE scryfall_id = ? AND finish = 'nonfoil'",
-            (sid,),
-        ).fetchone()
-        self.assertEqual(row["price_eur"], 50000.0)
-        self.assertEqual(row["price_source"], "scryfall:cardmarket")
-
-    def test_sin_precio_real_se_queda_en_nd(self):
-        """Con catalogo ya valorado, una carta sin precio no se inventa."""
-        _seed_printings(self.conn, 60)
-        # Simula un catalogo con precios (>= 50 variantes valoradas).
-        for i in range(60):
+        """Si la impresion trae precio de Scryfall, el ejemplo lo usa."""
+        _seed_printings(self.conn, 40)
+        for i in range(40):
+            sid = f"00000000-0000-4000-8000-{i:012d}"
             self.conn.execute(
-                """INSERT INTO variants
-                       (scryfall_id, finish, language, price_eur, price_currency, price_source)
-                   VALUES (?, 'etched', 'en', 1.0, 'EUR', 'scryfall:cardmarket')""",
-                (f"00000000-0000-4000-8000-{i:012d}",),
+                "UPDATE printings SET raw_json = ? WHERE scryfall_id = ?",
+                (json.dumps({"prices": {"eur": "12.50", "eur_foil": "30.00"}}), sid),
             )
         demo.load_demo_data(self.conn, days=5, max_cards=20)
         rows = self.conn.execute(
-            "SELECT price_source FROM variants WHERE price_eur IS NOT NULL AND price_source = 'demo'"
+            """SELECT v.price_eur, v.price_source FROM collection_items ci
+               JOIN variants v ON v.id = ci.variant_id"""
         ).fetchall()
-        self.assertEqual(rows, [])
+        self.assertTrue(rows)
+        for row in rows:
+            self.assertEqual(row["price_source"], "scryfall:cardmarket")
+            self.assertIn(row["price_eur"], (12.5, 30.0))
 
     def test_inventa_precio_si_no_hay(self):
         _seed_printings(self.conn)

@@ -79,7 +79,7 @@ def load_demo_data(
     random.seed(seed)
 
     rows = conn.execute(
-        """SELECT scryfall_id, name, rarity, finishes, collector_number, raw_json
+        """SELECT scryfall_id, name, rarity, finishes, collector_number, set_code, raw_json
            FROM printings
            WHERE is_stub = 0 AND is_art_series = 0
              AND is_token = 0 AND is_emblem = 0
@@ -92,22 +92,39 @@ def load_demo_data(
             "antes de cargar los datos de prueba."
         )
 
+    today = date.today()
+    if replace:
+        _clear(conn)
+
     # Muestra estable: barajamos con la semilla y nos quedamos con una parte.
     pool = list(rows)
     random.shuffle(pool)
     chosen = pool[: min(max_cards, len(pool))]
 
-    today = date.today()
-    if replace:
-        _clear(conn)
+    # Precio: el de Scryfall guardado en el JSON de la impresion, que es el
+    # mismo que muestra la app. Si una carta no tiene precio publicado se queda
+    # en N/D. Solo si el catalogo entero viene sin precios se inventan, para que
+    # el ejemplo no salga vacio.
+    def _real_price(row, finish):
+        if not row["raw_json"]:
+            return None
+        try:
+            prices = (json.loads(row["raw_json"]) or {}).get("prices") or {}
+        except (ValueError, TypeError):
+            return None
+        value = price_for_finish(prices, finish)
+        return float(value) if value is not None and value > 0 else None
 
-    # Si el catalogo aun no tiene precios (instalacion recien hecha y sin
-    # sincronizar) se inventan; si ya los tiene, se usan los reales y las
-    # cartas sin precio se quedan en N/D, igual que en la app de verdad.
-    priced = conn.execute(
-        "SELECT COUNT(*) AS n FROM variants WHERE price_eur IS NOT NULL"
-    ).fetchone()["n"]
-    invent_missing = priced < 50
+    def _has_any_price(row):
+        if not row["raw_json"]:
+            return False
+        try:
+            prices = (json.loads(row["raw_json"]) or {}).get("prices") or {}
+        except (ValueError, TypeError):
+            return False
+        return any(prices.get(k) for k in ("eur", "eur_foil", "eur_etched"))
+
+    invent_all = not any(_has_any_price(r) for r in rows[:200])
 
     variants: list[tuple[int, int, float | None]] = []  # (variant_id, quantity, price)
     total_units = 0
@@ -124,19 +141,10 @@ def load_demo_data(
         else:
             finish = "nonfoil" if "nonfoil" in finishes else finishes[0]
 
-        # Precio: el de Scryfall guardado en la impresion (raw_json), que es el
-        # mismo que muestra la app. Nada de inventar si ya hay datos reales.
-        real_price = None
-        if row["raw_json"]:
-            try:
-                raw = json.loads(row["raw_json"])
-                real_price = price_for_finish(raw.get("prices") or {}, finish)
-            except (ValueError, TypeError):
-                real_price = None
-        if real_price is not None and real_price > 0:
-            price = float(real_price)
+        price = _real_price(row, finish)
+        if price is not None:
             source = "scryfall:cardmarket"
-        elif invent_missing:
+        elif invent_all:
             price = _base_price(row["rarity"])
             if finish != "nonfoil":
                 price = round(price * random.uniform(1.4, 2.6), 2)
