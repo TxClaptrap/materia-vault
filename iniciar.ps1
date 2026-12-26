@@ -1,5 +1,5 @@
 <#
-    Lanzador de FF-MTG para Windows.
+    Lanzador de Materia Vault para Windows.
     - Busca Python (primero un runtime portable dentro del proyecto, luego el del sistema).
     - Arranca la interfaz web local en 127.0.0.1 y abre el navegador.
     - No instala nada, no escribe fuera de la carpeta del proyecto.
@@ -45,7 +45,7 @@ if ([int]$parts[0] -lt 3 -or ([int]$parts[0] -eq 3 -and [int]$parts[1] -lt 10)) 
 }
 
 Write-Host ""
-Write-Host "  FF-MTG · gestor local de la coleccion Final Fantasy" -ForegroundColor Cyan
+Write-Host "  Materia Vault · gestor local de la coleccion Final Fantasy" -ForegroundColor Cyan
 Write-Host "  Python $version · datos en .\data" -ForegroundColor DarkGray
 Write-Host "  Pulsa Ctrl+C para parar." -ForegroundColor DarkGray
 Write-Host ""
