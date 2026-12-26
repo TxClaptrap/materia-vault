@@ -1088,6 +1088,7 @@ async function loadCollection() {
   const p = new URLSearchParams({ ...state.collection.filters, page: state.collection.page,
     per_page: perPage() });
   const data = await withSkeleton("collection-list", () => api(`/api/collection?${p}`));
+  if (clampPage("collection", data)) return loadCollection();
   const isArt = ART_KINDS.includes(state.collection.filters.kind || "");
   document.getElementById("collection-count").textContent = isArt
     ? plural(data.total, "arte", "artes")
@@ -1126,6 +1127,7 @@ async function loadMissing() {
     per_page: perPage() });
   if (state.missing.showIgnored) p.set("include_ignored", "1");
   const data = await withSkeleton("missing-list", () => api(`/api/missing?${p}`));
+  if (clampPage("missing", data)) return loadMissing();
   const isArt = ART_KINDS.includes(state.missing.filters.kind || "");
   document.getElementById("missing-count").textContent = isArt
     ? plural(data.total, "arte", "artes")
@@ -1172,6 +1174,19 @@ function renderPager(id, data, go) {
   el.querySelectorAll("button[data-go]").forEach((b) =>
     b.addEventListener("click", () => go(Number(b.dataset.go)))
   );
+}
+
+/* Si los datos cambian (importar, resetear, cargar datos de prueba) la pagina
+   en la que estabas puede dejar de existir y la lista sale vacia. Devuelve true
+   si hay que recolocar la pagina y repetir la carga. */
+function clampPage(section, data) {
+  const perPage = Number(data.per_page) || 1;
+  const totalPages = Math.max(1, Math.ceil(Number(data.total || 0) / perPage));
+  if (Number(data.page) > totalPages) {
+    state[section].page = totalPages;
+    return true;
+  }
+  return false;
 }
 
 /* --------------------------------- listas ------------------------------- */
@@ -1284,6 +1299,7 @@ async function loadIgnored() {
   const page = state.ignored.page || 1;
   const p = new URLSearchParams({ ...filters, page, per_page: perPage() });
   const data = await withSkeleton("ignored-list", () => api(`/api/missing/ignored?${p}`));
+  if (clampPage("ignored", data)) return loadIgnored();
   document.getElementById("ignored-count").textContent =
     plural(data.total, "descartada", "descartadas");
 

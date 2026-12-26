@@ -17,6 +17,7 @@ import random
 from datetime import date, timedelta
 
 from . import db
+from .variants import price_for_finish
 
 #: Precio base (EUR) por rareza: (minimo, maximo).
 BASE_PRICE = {
@@ -78,7 +79,7 @@ def load_demo_data(
     random.seed(seed)
 
     rows = conn.execute(
-        """SELECT scryfall_id, name, rarity, finishes, collector_number
+        """SELECT scryfall_id, name, rarity, finishes, collector_number, raw_json
            FROM printings
            WHERE is_stub = 0 AND is_art_series = 0
              AND is_token = 0 AND is_emblem = 0
@@ -100,7 +101,15 @@ def load_demo_data(
     if replace:
         _clear(conn)
 
-    variants: list[tuple[int, int, float]] = []  # (variant_id, quantity, final_price)
+    # Si el catalogo aun no tiene precios (instalacion recien hecha y sin
+    # sincronizar) se inventan; si ya los tiene, se usan los reales y las
+    # cartas sin precio se quedan en N/D, igual que en la app de verdad.
+    priced = conn.execute(
+        "SELECT COUNT(*) AS n FROM variants WHERE price_eur IS NOT NULL"
+    ).fetchone()["n"]
+    invent_missing = priced < 50
+
+    variants: list[tuple[int, int, float | None]] = []  # (variant_id, quantity, price)
     total_units = 0
     for row in chosen:
         try:
@@ -115,20 +124,37 @@ def load_demo_data(
         else:
             finish = "nonfoil" if "nonfoil" in finishes else finishes[0]
 
-        price = _base_price(row["rarity"])
-        if finish != "nonfoil":
-            price = round(price * random.uniform(1.4, 2.6), 2)
+        # Precio: el de Scryfall guardado en la impresion (raw_json), que es el
+        # mismo que muestra la app. Nada de inventar si ya hay datos reales.
+        real_price = None
+        if row["raw_json"]:
+            try:
+                raw = json.loads(row["raw_json"])
+                real_price = price_for_finish(raw.get("prices") or {}, finish)
+            except (ValueError, TypeError):
+                real_price = None
+        if real_price is not None and real_price > 0:
+            price = float(real_price)
+            source = "scryfall:cardmarket"
+        elif invent_missing:
+            price = _base_price(row["rarity"])
+            if finish != "nonfoil":
+                price = round(price * random.uniform(1.4, 2.6), 2)
+            source = "demo"
+        else:
+            price = None
+            source = None
 
         conn.execute(
             """INSERT INTO variants
                    (scryfall_id, finish, language, price_eur, price_currency,
                     price_source, price_synced_at, created_at)
-               VALUES (?, ?, 'en', ?, 'EUR', 'demo', ?, ?)
+               VALUES (?, ?, 'en', ?, 'EUR', ?, ?, ?)
                ON CONFLICT(scryfall_id, finish, language) DO UPDATE SET
                    price_eur = excluded.price_eur,
                    price_source = excluded.price_source,
                    price_synced_at = excluded.price_synced_at""",
-            (row["scryfall_id"], finish, price, db.now_iso(), db.now_iso()),
+            (row["scryfall_id"], finish, price, source, db.now_iso(), db.now_iso()),
         )
         variant_id = conn.execute(
             "SELECT id FROM variants WHERE scryfall_id = ? AND finish = ? AND language = 'en'",
@@ -137,7 +163,7 @@ def load_demo_data(
 
         quantity = random.choices([1, 2, 3, 4], weights=[62, 24, 10, 4])[0]
         added = today - timedelta(days=random.randint(0, days - 1))
-        purchase = round(price * random.uniform(0.55, 1.15), 2)
+        purchase = round(price * random.uniform(0.55, 1.15), 2) if price is not None else None
 
         conn.execute(
             """INSERT INTO collection_items
@@ -152,6 +178,8 @@ def load_demo_data(
     # Historico: precios por variante + valor total del dia.
     value_by_day: dict[str, float] = {}
     for variant_id, quantity, price in variants:
+        if price is None:
+            continue  # sin precio publicado: N/D, no entra en el historico
         series = _walk_prices(price, days)
         for offset, day_price in enumerate(series):
             day = (today - timedelta(days=days - 1 - offset)).isoformat()
@@ -189,7 +217,8 @@ def load_demo_data(
             )
 
     # Un par de alertas de precio sobre las cartas mas caras.
-    for variant_id, _quantity, price in sorted(variants, key=lambda v: -v[2])[:3]:
+    priced_variants = [v for v in variants if v[2] is not None]
+    for variant_id, _quantity, price in sorted(priced_variants, key=lambda v: -v[2])[:3]:
         group = conn.execute(
             """SELECT p.set_code || '|' || p.collector_number || '|' || COALESCE(p.oracle_id, '') AS gk,
                       v.finish AS finish
