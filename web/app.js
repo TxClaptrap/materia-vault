@@ -16,6 +16,7 @@ const state = {
   currentCard: null,
   openArtcardId: null,
   historyDays: 90,
+  chartKey: null,
   alerts: [],
   compareCsv: null,
 };
@@ -178,6 +179,12 @@ function withSkeleton(containerId, loader, kind = "cards") {
 /* --------------------------------- tabs --------------------------------- */
 function showTab(name) {
   state.tab = name;
+  // Al salir de Avanzado se para el sondeo del estado de sincronizacion: si no,
+  // sigue preguntando cada 1,5 s y al terminar repinta el resumen sin motivo.
+  if (name !== "avanzado" && state.pollTimer) {
+    clearInterval(state.pollTimer);
+    state.pollTimer = null;
+  }
   document.querySelectorAll(".tab").forEach((b) =>
     b.classList.toggle("active", b.dataset.tab === name)
   );
@@ -504,13 +511,28 @@ async function loadValueHistory(days = state.historyDays) {
     b.classList.toggle("active", b.dataset.historyDays === String(days))
   );
   const chart = document.getElementById("value-history-chart");
-  chart.innerHTML = '<div class="skeleton skeleton-chart" aria-hidden="true"></div>';
+  // Si ya hay una grafica dibujada NO se borra: se pide el dato y se sustituye
+  // al llegar. Asi un refresco (sincronizacion, volver a la pestana) no
+  // produce el parpadeo de esqueleto -> grafica.
+  if (!chart.querySelector("svg")) {
+    chart.innerHTML = '<div class="skeleton skeleton-chart" aria-hidden="true"></div>';
+  }
   try {
     const data = await api(`/api/value-history?days=${encodeURIComponent(days)}`);
+    const points = (data && data.points) || [];
+    const key = [
+      days,
+      points.length,
+      points.length ? points[0].day : "",
+      points.length ? points[points.length - 1].total_eur : "",
+    ].join("|");
+    if (key === state.chartKey) return; // mismos datos: no se repinta
+    state.chartKey = key;
     renderValueChart(data);
   } catch (err) {
     chart.innerHTML = emptyState("📉", "No se pudo cargar el histórico", err.message || "");
     document.getElementById("value-history-note").textContent = "";
+    state.chartKey = null;
   }
 }
 
@@ -2962,9 +2984,8 @@ if (demoDataBtn) {
       }
       toast(`Datos de prueba cargados: ${plural(res.cards, "carta", "cartas")}`);
       state.loaded = {};
-      loadSummary();
-      loadCollection();
-      loadValueHistory();
+      state.chartKey = null; // los datos han cambiado: hay que repintar
+      refreshCurrent();
     } catch (err) {
       if (status) status.textContent = "";
       fail(err);
