@@ -1,0 +1,127 @@
+{
+  "_comment": "Semilla de inclusion del catalogo. Cada entrada es auditable: motivo + fuente. El usuario puede cambiarla desde la UI (pestana Catalogo) o editando este fichero y re-sembrando.",
+  "version": 1,
+  "updated_at": "2026-12-24",
+  "notes": "Sets directos localizados en Scryfall (/sets) e investigacion del usuario. Los sets 'pending' contienen cartas FF mezcladas con cartas ajenas: entran solo por carta (promo_types con prefijo ff o decision manual).",
+  "sets": [
+    {
+      "code": "fin",
+      "name": "Final Fantasy",
+      "status": "included",
+      "reason": "Set principal (expansion). 598 cartas en ingles, todos los idiomas via include_multilingual.",
+      "source": "Scryfall /sets (set_type=expansion)"
+    },
+    {
+      "code": "fic",
+      "name": "Final Fantasy Commander",
+      "status": "included",
+      "reason": "Decks de comandante. 486 cartas. Incluye las cartas usables de las cajas Scene Box (FIC 444-462).",
+      "source": "Scryfall /sets (set_type=commander)"
+    },
+    {
+      "code": "fca",
+      "name": "Final Fantasy: Through the Ages",
+      "status": "included",
+      "reason": "65 cartas USABLES (masterpiece). NO son art cards: no clasificar como memorabilia.",
+      "source": "Scryfall /sets (set_type=masterpiece)"
+    },
+    {
+      "code": "pfin",
+      "name": "Final Fantasy Promos",
+      "status": "included",
+      "reason": "94 promos del set principal.",
+      "source": "Scryfall /sets (set_type=promo)"
+    },
+    {
+      "code": "rfin",
+      "name": "Final Fantasy Regional Promos",
+      "status": "included",
+      "reason": "2 promos regionales.",
+      "source": "Scryfall /sets (set_type=promo)"
+    },
+    {
+      "code": "pss5",
+      "name": "FIN Standard Showdown",
+      "status": "included",
+      "reason": "2 promos de Standard Showdown.",
+      "source": "Scryfall /sets (set_type=promo)"
+    },
+    {
+      "code": "tfin",
+      "name": "Final Fantasy Tokens",
+      "status": "included",
+      "reason": "37 tokens y emblemas. Cuentan en el catalogo y en faltantes.",
+      "source": "Scryfall /sets (set_type=token)"
+    },
+    {
+      "code": "tfic",
+      "name": "Final Fantasy Commander Tokens",
+      "status": "included",
+      "reason": "11 tokens de los decks de comandante.",
+      "source": "Scryfall /sets (set_type=token)"
+    },
+    {
+      "code": "wfin",
+      "name": "Final Fantasy Tokens (Worlds)",
+      "status": "included",
+      "reason": "3 tokens/emblema adicionales detectados en Scryfall (Clue, Treasure, emblema de Sephiroth).",
+      "source": "Scryfall /sets + investigacion del usuario"
+    },
+    {
+      "code": "afin",
+      "name": "Final Fantasy Art Series",
+      "status": "included",
+      "reason": "53 ART CARDS (layout art_series). Entran al catalogo auxiliar, NO a faltantes. Existen en normal y gold-stamped; Scryfall solo expone la normal.",
+      "source": "Scryfall /sets (set_type=memorabilia) + MTG Wiki Art Series"
+    },
+    {
+      "code": "afic",
+      "name": "Final Fantasy Scene Box",
+      "status": "included",
+      "reason": "24 ART CARDS de las cuatro cajas Holiday Release. Sin version gold-stamped. Las cartas usables de esas cajas son FIC 444-462 y siguen en el catalogo principal.",
+      "source": "Scryfall /sets (set_type=memorabilia)"
+    },
+    {
+      "code": "sld",
+      "name": "Secret Lair Drop",
+      "status": "pending",
+      "reason": "Contiene drops de Final Fantasy mezclados con ~2900 cartas ajenas. Entra solo por carta: promo_types con prefijo ff (ffx, ffvii, ffviii, ffix, ffxiv, ffxv, ffxvi...) o decision manual. Ejemplo: Day of Judgment SLD 1858, flavor_name 'Spira's Punishment', promo_types ['ffx','universesbeyond'].",
+      "source": "Scryfall /sets + investigacion del usuario"
+    },
+    {
+      "code": "pmei",
+      "name": "Media and Collaboration Promos",
+      "status": "pending",
+      "reason": "Promos de colaboracion (Cloud, Sephiroth, Lightning, Zidane...). Set generico: entra solo por carta.",
+      "source": "Scryfall /sets + CSV ManaBox"
+    },
+    {
+      "code": "sch",
+      "name": "Store Championships",
+      "status": "pending",
+      "reason": "Promos de tienda; algunas con arte FF (Preordain 39, Death's Shadow 40). Entra solo por carta.",
+      "source": "Scryfall /sets + CSV ManaBox"
+    },
+    {
+      "code": "slp",
+      "name": "Secret Lair Promo",
+      "status": "pending",
+      "reason": "Promos de Secret Lair; posible solape con drops FF. Vigilado por promo_types.",
+      "source": "Scryfall /sets"
+    },
+    {
+      "code": "slc",
+      "name": "Secret Lair Countdown",
+      "status": "pending",
+      "reason": "Countdown de Secret Lair; vigilado por promo_types.",
+      "source": "Scryfall /sets"
+    }
+  ],
+  "groups": [
+    {
+      "query": "(g:fin or g:fic) lang:any game:paper",
+      "reason": "Grupos de sets directamente relacionados segun la sintaxis documentada de Scryfall. Fuente complementaria, NO garantia total: no cubre promos sueltas ni drops de Secret Lair.",
+      "source": "Scryfall search syntax (g:) + investigacion del usuario (~5953 impresiones)"
+    }
+  ]
+}

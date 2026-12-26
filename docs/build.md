@@ -1,0 +1,88 @@
+# Compilar y publicar
+
+Todo se hace con PowerShell desde la raíz del proyecto. No hay Node, ni
+bundler, ni dependencias de Python: solo el intérprete.
+
+## Requisitos
+
+- **Python 3.10+** para desarrollo (`python -m app.cli …`).
+- **Python embeddable** en `runtime\` para el portable y el `.exe`
+  ([descarga](https://www.python.org/downloads/windows/) → *Windows embeddable
+  package*, descomprimido en `runtime\`).
+- **.NET Framework 4.x** (`csc.exe`) para el lanzador. Viene con Windows.
+- **WebView2 Runtime** en el equipo destino (Windows 11 ya lo trae).
+
+## Desarrollo
+
+```powershell
+python -m app.cli init
+python -m app.cli sync-catalog
+python -m app.cli serve --open
+```
+
+Pruebas (sin red, con bases temporales):
+
+```powershell
+python -m unittest discover -s tests -t .
+```
+
+## Portable
+
+```powershell
+# Tu copia personal: usa tu data\ffmtg.db y tu config\settings.json
+.\crear-portable.ps1
+
+# Versión pública: base nueva solo con catálogo + todas las imágenes
+.\crear-portable.ps1 -Limpio
+
+# Versión ligera: sin caché de imágenes (la app las descarga al usarla)
+.\crear-portable.ps1 -Limpio -SinCacheImagenes
+```
+
+Salida: `dist\materia-vault-portable-AAAAMMDD-HHMMSS.zip`.
+
+El ZIP contiene `app/`, `web/`, `config/`, `fixtures/`, `docs/`, `runtime/`,
+los lanzadores (`iniciar.bat`, `iniciar.ps1`), el README y `data/ffmtg.db`.
+Nunca incluye `data/cache/bulk`, `data/backups` ni `data/logs`.
+
+## .exe de escritorio
+
+```powershell
+.\crear-exe.ps1
+```
+
+Salida: `dist\MateriaVault.exe` (~350 MB) y `dist\ff-mtg-payload.zip`.
+
+Cómo funciona:
+
+1. `csc.exe` compila `tools\launcher\FFMTG.cs` con el icono `app.ico` y el
+   manifiesto DPI.
+2. El payload (código + web + runtime + imágenes) se comprime y se **pega al
+   final del `.exe`** con 8 bytes de longitud al final.
+3. Al arrancar, el lanzador comprueba la versión del payload: si es más nueva
+   que la del `data\` del usuario, actualiza el código **sin tocar `data/`**.
+4. Busca un puerto libre, arranca `python -m app.cli serve` y abre la ventana
+   WebView2.
+
+El `.exe` crea una regla de firewall por puerto para no volver a preguntar cada
+vez que cambia el puerto.
+
+## Iconos y tipografía
+
+- Iconos PWA: `web/icons/icon-192.png`, `icon-512.png`,
+  `icon-512-maskable.png`, `apple-touch-icon.png`.
+- Icono del `.exe`: `tools\launcher\app.ico` (16, 24, 32, 48, 64, 128 y 256 px).
+- Tipografía de títulos: **Cinzel** (SIL OFL), incluida en
+  `web/fonts/cinzel-600.woff2` y `cinzel-700.woff2`. Se sirve desde el propio
+  proyecto, sin CDN.
+
+## Publicar una release
+
+```powershell
+git tag -a v0.1.0 -m "Materia Vault 0.1.0"
+git push origin v0.1.0
+gh release create v0.1.0 dist\materia-vault-portable-*.zip --title "Materia Vault 0.1.0" --notes-file CHANGELOG.md
+```
+
+El repositorio **no contiene imágenes ni datos**: el portable se genera y se
+sube como asset de la release.

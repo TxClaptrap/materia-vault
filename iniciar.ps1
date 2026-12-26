@@ -1,0 +1,54 @@
+<#
+    Lanzador de FF-MTG para Windows.
+    - Busca Python (primero un runtime portable dentro del proyecto, luego el del sistema).
+    - Arranca la interfaz web local en 127.0.0.1 y abre el navegador.
+    - No instala nada, no escribe fuera de la carpeta del proyecto.
+#>
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $MyInvocation.MyCommand.Path
+Set-Location $root
+
+function Resolve-Python {
+    $local = @(
+        (Join-Path $root 'runtime\python.exe'),
+        (Join-Path $root 'python\python.exe'),
+        (Join-Path $root '.venv\Scripts\python.exe')
+    )
+    foreach ($candidate in $local) {
+        if (Test-Path $candidate) {
+            return @{ Exe = $candidate; Args = @() }
+        }
+    }
+    $py = Get-Command py -ErrorAction SilentlyContinue
+    if ($py) { return @{ Exe = $py.Source; Args = @('-3') } }
+    $python = Get-Command python -ErrorAction SilentlyContinue
+    if ($python) { return @{ Exe = $python.Source; Args = @() } }
+    return $null
+}
+
+$python = Resolve-Python
+if (-not $python) {
+    Write-Host ""
+    Write-Host "  No he encontrado Python." -ForegroundColor Yellow
+    Write-Host "  Opciones:"
+    Write-Host "    1) Instala Python 3.10 o superior (python.org) y vuelve a lanzar."
+    Write-Host "    2) Copia un Python embeddable en .\runtime\python.exe (portable de verdad)."
+    Write-Host ""
+    exit 1
+}
+
+$version = & $python.Exe @($python.Args) -c "import sys; print('%d.%d' % sys.version_info[:2])"
+$parts = $version.Trim().Split('.')
+if ([int]$parts[0] -lt 3 -or ([int]$parts[0] -eq 3 -and [int]$parts[1] -lt 10)) {
+    Write-Host "  Python $version detectado. Hace falta 3.10 o superior." -ForegroundColor Yellow
+    exit 1
+}
+
+Write-Host ""
+Write-Host "  FF-MTG · gestor local de la coleccion Final Fantasy" -ForegroundColor Cyan
+Write-Host "  Python $version · datos en .\data" -ForegroundColor DarkGray
+Write-Host "  Pulsa Ctrl+C para parar." -ForegroundColor DarkGray
+Write-Host ""
+
+& $python.Exe @($python.Args) -m app.cli serve --open
+exit $LASTEXITCODE

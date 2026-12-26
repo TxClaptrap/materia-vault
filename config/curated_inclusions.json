@@ -1,0 +1,41 @@
+{
+  "_comment": "Reglas de curacion con evidencia y fuente. Cada regla incluye TODAS las impresiones (idiomas y acabados) de los numeros indicados. Los rangos se escriben 'a-b'. Fuente principal: MTG Wiki (CC BY-NC-SA 4.0).",
+  "version": 1,
+  "updated_at": "2026-12-24",
+  "rules": [
+    {
+      "id": "sld-summer-superdrop-2025",
+      "set": "sld",
+      "numbers": ["909", "1858-1872", "7001-7008"],
+      "decision": "included",
+      "evidence": "Secret Lair Drop Series: Summer Superdrop 2025. Tres drops Final Fantasy (Game Over 1858-1862, Weapons 1863-1867, Grimoire 1868-1872), promo Gilded Lotus 909 de los bundles FF y bonus 7001-7008 (7001-7003 regulares; 7004-7008 chase). Impresos en ingles y japones, non-foil y foil. Scryfall no marca con promo_types ff todas las variantes de idioma (caso Colossus Hammer 1866 ja).",
+      "source": "https://mtg.wiki/page/Secret_Lair_Drop_Series:_Summer_Superdrop_2025"
+    },
+    {
+      "id": "sch-store-championship-2025",
+      "set": "sch",
+      "numbers": ["39", "40", "41"],
+      "decision": "included",
+      "evidence": "Store Championship Final Fantasy (28 jun - 20 jul 2025): Prophetic Beginning (Preordain) 39, Diabolos, Guardian Force (Death's Shadow) 40 y Bhujerba, Floating City (City of Brass) 41. Llevan game identifier FF.",
+      "source": "https://mtg.wiki/page/Final_Fantasy#Promos"
+    },
+    {
+      "id": "pmei-ff-promos-2025-2026",
+      "set": "pmei",
+      "numbers": ["2025-11", "2025-12", "2025-13", "2025-14", "2025-21", "2025-26", "2026-3", "2026-17"],
+      "decision": "included",
+      "evidence": "Promos de colaboracion Final Fantasy: Ultimecia, Lightning, Cloud (Planet's Champion), Sephiroth, Cloud (Midgar Mercenary), Zidane, Zack Fair y Sazh's Chocobo. Sazh's Chocobo solo trae promo_types resale/mediainsert/universesbeyond.",
+      "source": "https://mtg.wiki/page/Final_Fantasy#Promos"
+    }
+  ],
+  "dismiss_rules": [
+    {
+      "id": "pmei-pre-ff",
+      "set": "pmei",
+      "number_year_before": 2025,
+      "decision": "dismissed",
+      "evidence": "Promo de Media/Collaboration anterior a la linea Final Fantasy (2025+). Solo coincide por nombre con una carta FF.",
+      "source": "https://mtg.wiki/page/Final_Fantasy#Promos"
+    }
+  ]
+}

@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Materia Vault</title>
+  <meta name="description" content="Gestor local de la colección Magic: The Gathering – Final Fantasy: colección, faltantes, listas, alertas de precio y artes.">
+  <meta name="theme-color" content="#08080a">
+  <meta name="color-scheme" content="dark">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Materia Vault">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <img class="brand-icon" src="/icons/icon-192.png" alt="">
+    <div>
+      <h1>Materia Vault</h1>
+      <p class="sub">Magic: The Gathering · Final Fantasy</p>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <button type="button" class="btn btn-sm hidden" id="install-btn" data-install>Instalar app</button>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <!-- Movil/tablet: las pestanas van en un desplegable (sin scroll horizontal). -->
+  <div class="menu tabs-picker" data-menu="tabs-picker">
+    <button type="button" class="btn menu-btn tabs-picker-btn" id="tabs-picker-btn"
+            data-menu-btn aria-expanded="false" aria-controls="tabs-picker-panel" aria-haspopup="true">
+      <span class="tabs-picker-label" id="tabs-picker-label">Resumen</span>
+      <span class="menu-caret" aria-hidden="true">▾</span>
+    </button>
+    <div class="menu-panel options-panel tabs-picker-panel" id="tabs-picker-panel" hidden>
+      <button type="button" class="tab tab-sub" data-tab="resumen" data-label="Resumen">Resumen</button>
+      <button type="button" class="tab tab-sub" data-tab="coleccion" data-label="Colección">Colección</button>
+      <button type="button" class="tab tab-sub" data-tab="faltantes" data-label="Faltantes">Faltantes</button>
+      <button type="button" class="tab tab-sub" data-tab="ignoradas" data-label="Descartadas">Descartadas</button>
+      <button type="button" class="tab tab-sub" data-tab="listas" data-label="Listas">Listas</button>
+      <button type="button" class="tab tab-sub" data-tab="alertas" data-label="Alertas">Alertas
+        <span class="tab-badge alerts-badge hidden" aria-label="alertas saltadas">0</span></button>
+      <button type="button" class="tab tab-sub" data-tab="compartir" data-label="Compartir">Compartir</button>
+      <button type="button" class="tab tab-sub" data-tab="avanzado" data-label="Avanzado">Avanzado</button>
+    </div>
+  </div>
+  <button class="tab active" data-tab="resumen">Resumen</button>
+  <button class="tab" data-tab="coleccion">Colección</button>
+  <button class="tab" data-tab="faltantes">Faltantes</button>
+  <button class="tab" data-tab="ignoradas">Descartadas</button>
+  <button class="tab" data-tab="listas">Listas</button>
+  <button class="tab tab-desktop" data-tab="alertas">Alertas <span class="tab-badge alerts-badge hidden" id="alerts-badge" aria-label="alertas saltadas">0</span></button>
+  <button class="tab tab-desktop" data-tab="compartir">Compartir</button>
+  <div class="menu tabs-more" data-menu="tabs-more">
+    <button type="button" class="btn btn-sm menu-btn tab tab-more-toggle" id="tabs-more-toggle"
+            data-menu-btn aria-expanded="false" aria-controls="tabs-more-panel">
+      Más <span class="tab-badge alerts-badge hidden" id="alerts-badge-more" aria-label="alertas saltadas">0</span>
+      <span class="menu-caret" aria-hidden="true">▾</span>
+    </button>
+    <div class="menu-panel options-panel tabs-more-panel" id="tabs-more-panel" hidden>
+      <button type="button" class="tab tab-sub" data-tab="alertas">Alertas
+        <span class="tab-badge alerts-badge hidden" id="alerts-badge-menu" aria-label="alertas saltadas">0</span></button>
+      <button type="button" class="tab tab-sub" data-tab="compartir">Compartir</button>
+    </div>
+  </div>
+  <button class="tab tab-advanced" data-tab="avanzado">Avanzado</button>
+</nav>
+
+<main>
+  <!-- RESUMEN -->
+  <section id="tab-resumen" class="panel active">
+    <div id="catalog-warning" class="banner hidden"></div>
+    <div id="new-sets-banner" class="banner banner-info hidden"></div>
+    <div class="cards" id="summary-cards"></div>
+    <div class="box value-history-box">
+      <div class="box-head">
+        <h2>Precio de la colección</h2>
+        <div class="seg" id="value-history-days" role="group" aria-label="Periodo del histórico">
+          <button type="button" class="btn btn-sm" data-history-days="7">7d</button>
+          <button type="button" class="btn btn-sm" data-history-days="30">30d</button>
+          <button type="button" class="btn btn-sm active" data-history-days="90">90d</button>
+          <button type="button" class="btn btn-sm" data-history-days="all">Todo</button>
+        </div>
+      </div>
+      <div id="value-history-chart" class="chart" aria-live="polite"></div>
+      <p class="muted" id="value-history-note"></p>
+    </div>
+    <div class="grid-2">
+      <div class="box">
+        <h2>Por set</h2>
+        <table class="table" id="summary-sets"><thead>
+          <tr><th>Set</th><th>Nombre</th><th class="num">Unidades</th><th class="num">Tarjetas</th><th class="num">Precio</th></tr>
+        </thead><tbody></tbody></table>
+      </div>
+      <div class="box">
+        <h2>Acciones rápidas</h2>
+        <p class="muted">Exporta la colección o llévatela a otro equipo</p>
+        <div class="toolbar">
+          <select id="export-format" aria-label="Formato de exportación">
+          <option value="own">Propio (ff-mtg)</option>
+          <option value="manabox">ManaBox</option>
+          <option value="moxfield">Moxfield</option>
+          <option value="archidekt">Archidekt</option>
+          <option value="deckbox">Deckbox</option>
+          <option value="cardmarket_api">Cardmarket API</option>
+          <option value="cardmarket_list">Cardmarket listado</option>
+          </select>
+          <a class="btn" id="quick-export-link" href="/api/export/collection.csv">Exportar colección</a>
+          <a class="btn" href="/api/export/zip">Copia completa (ZIP)</a>
+          <button class="btn" id="quick-import-btn">Importar…</button>
+        </div>
+        <p class="muted" style="margin-top:10px">Los detalles técnicos están en <strong>Avanzado</strong></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- COLECCION -->
+  <section id="tab-coleccion" class="panel">
+    <div id="collection-reset-panel" class="banner banner-error hidden">
+      <p><strong>Se vacía solo la colección principal.</strong> Se conservan listas, artes,
+        ignoradas y catálogo. Se hará una copia de seguridad antes.</p>
+      <label class="field">Escribe RESET para confirmar
+        <input type="text" id="collection-reset-input" placeholder="RESET" autocomplete="off">
+      </label>
+      <div class="toolbar">
+        <button class="btn btn-danger" id="collection-reset-confirm" disabled>Vaciar colección</button>
+        <button class="btn" id="collection-reset-cancel">Cancelar</button>
+      </div>
+      <div id="collection-reset-result" class="kv"></div>
+    </div>
+    <div class="tab-bar" data-tab-bar="coleccion">
+      <div class="tab-bar-left">
+        <div class="menu" data-menu="filtros-coleccion">
+          <button type="button" class="btn btn-sm menu-btn filter-toggle" id="collection-filter-toggle"
+                  data-menu-btn data-filter-toggle="coleccion" aria-expanded="false"
+                  aria-controls="collection-filters-panel">
+            Filtros <span class="menu-caret" aria-hidden="true">▾</span>
+            <span class="filter-count" id="collection-filter-count">0</span>
+          </button>
+          <div class="menu-panel filters-panel" id="collection-filters-panel" hidden>
+            <form class="filters" id="collection-filters">
+              <input type="search" name="q" placeholder="Buscar por nombre…" aria-label="Buscar por nombre">
+              <select name="kind" aria-label="Categoría">
+                <option value="">Todo</option>
+                <option value="card">Solo cartas</option>
+                <option value="token">Solo tokens</option>
+                <option value="emblem">Solo emblemas</option>
+                <option value="art">Artes</option>
+                <option value="art_gold">Artes doradas</option>
+              </select>
+              <select name="set" aria-label="Set"><option value="">Set</option></select>
+              <select name="rarity" aria-label="Rareza"><option value="">Rareza</option></select>
+              <select name="finish" aria-label="Acabado">
+                <option value="">Acabado</option>
+                <option value="nonfoil">Nonfoil</option>
+                <option value="foil">Foil</option>
+              </select>
+              <select name="language" aria-label="Idioma de la copia"
+                      title="Filtra por el idioma de las copias de la colección">
+                <option value="">Idioma de la copia</option></select>
+              <select name="color" aria-label="Color"><option value="">Color</option></select>
+              <select name="type" aria-label="Tipo"><option value="">Tipo</option></select>
+              <div class="range" aria-label="Coste mana">
+                <input type="number" name="cmc_min" min="0" step="1" placeholder="Coste mín" aria-label="Coste mínimo">
+                <input type="number" name="cmc_max" min="0" step="1" placeholder="Coste máx" aria-label="Coste máximo">
+              </div>
+              <label class="check check-chip"><input type="checkbox" name="repeated" value="1"> Repetidas</label>
+              <select name="sort" aria-label="Orden">
+                <option value="">Orden</option>
+                <option value="name">Nombre</option>
+                <option value="value">Precio</option>
+                <option value="quantity">Cantidad</option>
+                <option value="set">Set</option>
+                <option value="recent">Reciente</option>
+              </select>
+              <button type="button" class="btn btn-sm" data-filter-clear="coleccion">Limpiar</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      <div class="filter-chips" id="collection-filter-chips"></div>
+      <div class="tab-bar-right">
+        <span id="collection-count" class="muted tab-count"></span>
+        <div class="menu" data-menu="opciones-coleccion">
+          <button type="button" class="btn btn-sm menu-btn" id="collection-options-toggle" data-menu-btn
+                  aria-expanded="false" aria-controls="collection-options-panel">
+            Opciones <span class="menu-caret" aria-hidden="true">▾</span>
+          </button>
+          <div class="menu-panel options-panel" id="collection-options-panel" hidden>
+            <label class="field grid-cols-field">Tarjetas por fila
+              <select class="grid-cols-select" aria-label="Tarjetas por fila">
+                <option value="">Auto</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+              </select>
+            </label>
+            <label class="field">Tarjetas por página
+              <select class="per-page-select" aria-label="Tarjetas por página">
+                <option value="24">24</option>
+                <option value="48">48</option>
+                <option value="96">96</option>
+                <option value="192">192</option>
+                <option value="384">384</option>
+              </select>
+            </label>
+            <label class="field">Formato de exportación
+              <select id="collection-export-format" aria-label="Formato de exportación">
+              <option value="own">Propio (ff-mtg)</option>
+              <option value="manabox">ManaBox</option>
+              <option value="moxfield">Moxfield</option>
+              <option value="archidekt">Archidekt</option>
+              <option value="deckbox">Deckbox</option>
+              <option value="cardmarket_api">Cardmarket API</option>
+              <option value="cardmarket_list">Cardmarket listado</option>
+              </select>
+            </label>
+            <a class="btn btn-sm menu-item" id="collection-export-link" href="/api/export/collection.csv">Exportar colección</a>
+            <button type="button" class="btn btn-sm menu-item" id="collection-import-btn">Importar colección</button>
+            <button type="button" class="btn btn-sm btn-danger menu-item" id="collection-reset-btn">Resetear colección</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="collection-list" class="card-grid"></div>
+    <div class="pager" id="collection-pager"></div>
+    <details class="help">
+      <summary>¿Qué CSV acepta la colección?</summary>
+      <div class="box">
+        <p class="muted" style="margin-top:0">
+          Detecta el separador (coma, punto y coma o tabulador) y las cabeceras en
+          inglés o en español. Formatos probados:
+        </p>
+        <ul class="muted">
+          <li><strong>ManaBox</strong>: export completo de la colección.</li>
+          <li><strong>Materia Vault</strong>: el CSV propio de «Exportar colección».</li>
+          <li><strong>Moxfield, Archidekt, Deckbox y Cardmarket</strong>: export o lista estándar.</li>
+        </ul>
+        <p class="muted">
+          Mínimo necesario: <code>Scryfall ID</code>, o bien <code>Set code</code> +
+          <code>Collector number</code>. La cantidad es opcional (1 por defecto).
+          Para una copia completa con imágenes y listas usa el ZIP de «Copias de seguridad».
+        </p>
+      </div>
+    </details>
+  </section>
+
+  <!-- FALTANTES -->
+  <section id="tab-faltantes" class="panel">
+    <div class="tab-bar" data-tab-bar="faltantes">
+      <div class="tab-bar-left">
+        <div class="menu" data-menu="filtros-faltantes">
+          <button type="button" class="btn btn-sm menu-btn filter-toggle" id="missing-filter-toggle"
+                  data-menu-btn data-filter-toggle="faltantes" aria-expanded="false"
+                  aria-controls="missing-filters-panel">
+            Filtros <span class="menu-caret" aria-hidden="true">▾</span>
+            <span class="filter-count" id="missing-filter-count">0</span>
+          </button>
+          <div class="menu-panel filters-panel" id="missing-filters-panel" hidden>
+            <form class="filters" id="missing-filters">
+              <input type="search" name="q" placeholder="Buscar por nombre…" aria-label="Buscar por nombre">
+              <select name="kind" aria-label="Categoría">
+                <option value="">Todo</option>
+                <option value="none">Sin ninguna copia</option>
+                <option value="card">Solo cartas</option>
+                <option value="token">Solo tokens</option>
+                <option value="emblem">Solo emblemas</option>
+                <option value="art">Artes</option>
+                <option value="art_gold">Artes doradas</option>
+              </select>
+              <select name="set" aria-label="Set"><option value="">Set</option></select>
+              <select name="rarity" aria-label="Rareza"><option value="">Rareza</option></select>
+              <select name="finish" aria-label="Acabado">
+                <option value="">Acabado</option>
+                <option value="nonfoil">Nonfoil</option>
+                <option value="foil">Foil</option>
+              </select>
+              <select name="language" aria-label="Idioma de la carta"
+                      title="Filtra por el idioma en que existe la impresión">
+                <option value="">Idioma de la carta</option></select>
+              <select name="color" aria-label="Color"><option value="">Color</option></select>
+              <select name="type" aria-label="Tipo"><option value="">Tipo</option></select>
+              <div class="range" aria-label="Coste mana">
+                <input type="number" name="cmc_min" min="0" step="1" placeholder="Coste mín" aria-label="Coste mínimo">
+                <input type="number" name="cmc_max" min="0" step="1" placeholder="Coste máx" aria-label="Coste máximo">
+              </div>
+              <select name="sort" aria-label="Orden">
+                <option value="">Orden</option>
+                <option value="name">Nombre</option>
+                <option value="set">Set</option>
+                <option value="price">Precio</option>
+                <option value="language">Idioma</option>
+              </select>
+              <button type="button" class="btn btn-sm" data-filter-clear="faltantes">Limpiar</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      <div class="filter-chips" id="missing-filter-chips"></div>
+      <div class="tab-bar-right">
+        <span id="missing-count" class="muted tab-count"></span>
+        <div class="menu" data-menu="opciones-faltantes">
+          <button type="button" class="btn btn-sm menu-btn" id="missing-options-toggle" data-menu-btn
+                  aria-expanded="false" aria-controls="missing-options-panel">
+            Opciones <span class="menu-caret" aria-hidden="true">▾</span>
+          </button>
+          <div class="menu-panel options-panel" id="missing-options-panel" hidden>
+            <label class="field">Formato de exportación
+              <select id="missing-export-format" aria-label="Formato de exportación de faltantes">
+                <option value="own">Propio (ff-mtg)</option>
+                <option value="manabox">ManaBox</option>
+                <option value="moxfield">Moxfield</option>
+                <option value="archidekt">Archidekt</option>
+                <option value="deckbox">Deckbox</option>
+                <option value="cardmarket_api">Cardmarket API</option>
+                <option value="cardmarket_list">Cardmarket listado</option>
+              </select>
+            </label>
+            <a class="btn btn-sm menu-item" id="missing-export" href="/api/missing/export.csv">Exportar CSV</a>
+            <label class="field grid-cols-field">Tarjetas por fila
+              <select class="grid-cols-select" aria-label="Tarjetas por fila">
+                <option value="">Auto</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+              </select>
+            </label>
+            <label class="field">Tarjetas por página
+              <select class="per-page-select" aria-label="Tarjetas por página">
+                <option value="24">24</option>
+                <option value="48">48</option>
+                <option value="96">96</option>
+                <option value="192">192</option>
+                <option value="384">384</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="missing-list" class="card-grid"></div>
+    <div class="pager" id="missing-pager"></div>
+  </section>
+
+  <!-- NO ME INTERESA -->
+  <section id="tab-ignoradas" class="panel">
+    <div class="tab-bar" data-tab-bar="ignoradas">
+      <div class="tab-bar-left">
+        <div class="menu" data-menu="filtros-ignoradas">
+          <button type="button" class="btn btn-sm menu-btn filter-toggle" id="ignored-filter-toggle"
+                  data-menu-btn data-filter-toggle="ignoradas" aria-expanded="false"
+                  aria-controls="ignored-filters-panel">
+            Filtros <span class="menu-caret" aria-hidden="true">▾</span>
+            <span class="filter-count" id="ignored-filter-count">0</span>
+          </button>
+          <div class="menu-panel filters-panel" id="ignored-filters-panel" hidden>
+            <form class="filters" id="ignored-filters">
+              <input type="search" name="q" placeholder="Buscar por nombre…" aria-label="Buscar por nombre">
+              <select name="set" aria-label="Set"><option value="">Set</option></select>
+              <select name="finish" aria-label="Acabado">
+                <option value="">Acabado</option>
+                <option value="nonfoil">Nonfoil</option>
+                <option value="foil">Foil</option>
+              </select>
+              <select name="language" aria-label="Idioma de la carta"
+                      title="Filtra por el idioma en que existe la impresión">
+                <option value="">Idioma de la carta</option></select>
+              <select name="color" aria-label="Color"><option value="">Color</option></select>
+              <select name="type" aria-label="Tipo"><option value="">Tipo</option></select>
+              <button type="button" class="btn btn-sm" data-filter-clear="ignoradas">Limpiar</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      <div class="filter-chips" id="ignored-filter-chips"></div>
+      <div class="tab-bar-right">
+        <span id="ignored-count" class="muted tab-count"></span>
+        <div class="menu" data-menu="opciones-ignoradas">
+          <button type="button" class="btn btn-sm menu-btn" id="ignored-options-toggle" data-menu-btn
+                  aria-expanded="false" aria-controls="ignored-options-panel">
+            Opciones <span class="menu-caret" aria-hidden="true">▾</span>
+          </button>
+          <div class="menu-panel options-panel" id="ignored-options-panel" hidden>
+            <a class="btn btn-sm menu-item" href="/api/export/ignored.csv">Exportar CSV</a>
+            <label class="field grid-cols-field">Tarjetas por fila
+              <select class="grid-cols-select" aria-label="Tarjetas por fila">
+                <option value="">Auto</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+              </select>
+            </label>
+            <label class="field">Tarjetas por página
+              <select class="per-page-select" aria-label="Tarjetas por página">
+                <option value="24">24</option>
+                <option value="48">48</option>
+                <option value="96">96</option>
+                <option value="192">192</option>
+                <option value="384">384</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="ignored-list" class="card-grid"></div>
+    <div class="pager" id="ignored-pager"></div>
+  </section>
+
+  <!-- LISTAS -->
+  <section id="tab-listas" class="panel">
+    <div class="list-bar">
+      <div class="list-chips" id="lists-list"></div>
+      <div class="toolbar" style="margin-bottom:0">
+        <input type="text" id="new-list-name" placeholder="Nombre de la lista" maxlength="80">
+        <button class="btn btn-primary" id="new-list-btn">Nueva lista</button>
+        <button class="btn" id="list-import-btn">Importar lista</button>
+      </div>
+    </div>
+    <div class="list-head">
+      <h2 id="list-title">Selecciona una lista</h2>
+    </div>
+    <div class="tab-bar" data-tab-bar="listas">
+      <div class="tab-bar-left">
+        <div class="menu" data-menu="filtros-listas">
+          <button type="button" class="btn btn-sm menu-btn filter-toggle" id="list-filter-toggle"
+                  data-menu-btn data-filter-toggle="listas" aria-expanded="false"
+                  aria-controls="list-filters-panel">
+            Filtros <span class="menu-caret" aria-hidden="true">▾</span>
+            <span class="filter-count" id="list-filter-count">0</span>
+          </button>
+          <div class="menu-panel filters-panel" id="list-filters-panel" hidden>
+            <form class="filters" id="list-filters">
+              <input type="search" name="q" placeholder="Buscar por nombre…" aria-label="Buscar por nombre">
+              <select name="set" aria-label="Set"><option value="">Set</option></select>
+              <select name="rarity" aria-label="Rareza"><option value="">Rareza</option></select>
+              <select name="finish" aria-label="Acabado">
+                <option value="">Acabado</option>
+                <option value="nonfoil">Nonfoil</option>
+                <option value="foil">Foil</option>
+              </select>
+              <select name="language" aria-label="Idioma"><option value="">Idioma</option></select>
+              <select name="color" aria-label="Color"><option value="">Color</option></select>
+              <select name="type" aria-label="Tipo"><option value="">Tipo</option></select>
+              <button type="button" class="btn btn-sm" data-filter-clear="listas">Limpiar</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      <div class="filter-chips" id="list-filter-chips"></div>
+      <div class="tab-bar-right">
+        <span id="list-count" class="muted tab-count"></span>
+        <div class="menu" data-menu="opciones-listas">
+          <button type="button" class="btn btn-sm menu-btn" id="list-options-toggle" data-menu-btn
+                  aria-expanded="false" aria-controls="list-options-panel">
+            Opciones <span class="menu-caret" aria-hidden="true">▾</span>
+          </button>
+          <div class="menu-panel options-panel" id="list-options-panel" hidden>
+            <label class="field grid-cols-field">Tarjetas por fila
+              <select class="grid-cols-select" aria-label="Tarjetas por fila">
+                <option value="">Auto</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+              </select>
+            </label>
+            <a class="btn btn-sm menu-item" id="list-export" href="#" aria-disabled="true">Exportar lista</a>
+            <button type="button" class="btn btn-sm menu-item" id="list-import-detail-btn" disabled>Importar en esta lista</button>
+            <button type="button" class="btn btn-sm menu-item" id="list-rename-btn" disabled>Renombrar lista</button>
+            <button type="button" class="btn btn-sm btn-danger menu-item" id="list-delete" disabled>Borrar lista</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="list-items" class="card-grid"></div>
+    <details class="help">
+      <summary>¿Qué CSV acepta en las listas?</summary>
+      <div class="box">
+        <p class="muted" style="margin-top:0">
+          Las mismas cabeceras que la colección, más <code>List name</code> para repartir
+          varias listas en un solo fichero. Si el CSV no trae <code>List name</code>, todo
+          entra en la lista que elijas al importar.
+        </p>
+        <ul class="muted">
+          <li><strong>ManaBox</strong>, <strong>Moxfield</strong>, <strong>Archidekt</strong>,
+            <strong>Deckbox</strong> y <strong>Cardmarket</strong>.</li>
+          <li>El CSV propio de «Exportar lista» de Materia Vault.</li>
+        </ul>
+        <p class="muted">
+          Mínimo necesario: <code>Scryfall ID</code>, o <code>Set code</code> +
+          <code>Collector number</code>. Columnas útiles: <code>Quantity</code>,
+          <code>Foil</code>, <code>Language</code>, <code>Notes</code>.
+        </p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ALERTAS -->
+  <section id="tab-alertas" class="panel">
+    <p class="muted">Los avisos de precio se comprueban al actualizar precios (estimación diaria de Cardmarket vía Scryfall)</p>
+    <div class="toolbar">
+      <span id="alerts-count" class="muted"></span>
+    </div>
+    <div id="alerts-list" class="alert-list"></div>
+  </section>
+
+  <!-- COMPARTIR -->
+  <section id="tab-compartir" class="panel">
+    <div class="grid-2">
+      <div class="box">
+        <h2>Exportar ficha para compartir</h2>
+        <p class="muted">Ficha HTML autocontenida, lista para abrir o enviar</p>
+        <div class="toolbar">
+          <select id="share-scope" aria-label="Qué compartir">
+            <option value="collection">Colección</option>
+            <option value="missing">Lo que me falta</option>
+            <option value="repeated">Cartas repetidas</option>
+          </select>
+          <a class="btn btn-primary" id="share-download" href="/api/share/collection.html?scope=collection">Descargar HTML</a>
+        </div>
+      </div>
+      <div class="box">
+        <h2>Comparar con un amigo</h2>
+        <p class="muted">Compara un CSV con la colección sin modificar nada</p>
+        <div class="toolbar">
+          <input type="file" id="compare-file" accept=".csv,text/csv" aria-label="CSV del amigo">
+          <button class="btn btn-primary" id="compare-btn">Comparar</button>
+        </div>
+        <div id="compare-status" class="muted"></div>
+      </div>
+    </div>
+    <div id="compare-result"></div>
+  </section>
+
+  <!-- AVANZADO -->
+  <section id="tab-avanzado" class="panel">
+    <details open>
+      <summary>Catálogo y cobertura</summary>
+      <div id="coverage-banner" class="banner hidden"></div>
+      <div class="box">
+        <div id="coverage-summary" class="kv"></div>
+        <div class="toolbar" style="margin-top:12px">
+          <button class="btn" id="coverage-reload">Recalcular</button>
+          <a class="btn" href="/api/coverage.md">Descargar informe (.md)</a>
+          <button class="btn" id="coverage-write">Escribir docs/coverage.md</button>
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Imágenes offline</summary>
+      <div class="box">
+        <p class="muted" style="margin-top:0">
+          Guarda en el proyecto las imágenes de tu colección, los faltantes y las artes
+          (pequeña, normal y grande). Así la app funciona aunque Scryfall o CardTrader
+          no estén disponibles.
+        </p>
+        <div id="images-cache-summary" class="kv"></div>
+        <div class="toolbar" style="margin-top:12px">
+          <button class="btn btn-primary" id="images-download-all">Descargar todas las imágenes</button>
+          <span id="images-download-status" class="muted"></span>
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Datos de prueba</summary>
+      <div class="box">
+        <p class="muted" style="margin-top:0">
+          Rellena la app con una colección de ejemplo (cartas, precios, histórico de valor,
+          listas y alertas) para probarla sin tener tu CSV a mano. Antes se guarda una copia
+          de seguridad y <strong>sustituye</strong> la colección actual.
+        </p>
+        <div class="toolbar" style="margin-top:12px">
+          <button class="btn" id="demo-data-btn">Cargar datos de prueba</button>
+          <span id="demo-data-status" class="muted"></span>
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Candidatas y curación</summary>
+      <div class="box">
+        <h2>Candidatas a curar</h2>
+        <div class="toolbar">
+          <select id="candidate-status">
+            <option value="pending">Pendientes</option>
+            <option value="promoted">Promovidas</option>
+            <option value="dismissed">Descartadas</option>
+            <option value="all">Todas</option>
+          </select>
+          <button class="btn" id="candidates-reload">Recargar</button>
+        </div>
+        <div id="candidate-list" class="list"></div>
+      </div>
+      <div class="box">
+        <h2>Curación con evidencia</h2>
+        <div id="curation-summary" class="kv"></div>
+        <div class="toolbar" style="margin-top:12px">
+          <select id="curation-decision">
+            <option value="">Todas</option>
+            <option value="included">Incluidas</option>
+            <option value="dismissed">Descartadas</option>
+            <option value="pending">Pendientes</option>
+          </select>
+          <button class="btn" id="curation-reload">Recargar</button>
+          <a class="btn" href="/api/curation.csv">Descargar CSV</a>
+          <button class="btn btn-primary" id="curation-run">Ejecutar curación</button>
+        </div>
+        <div id="curation-list" class="list"></div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Reglas de inclusión</summary>
+      <div class="box">
+        <div class="toolbar">
+          <select id="inclusion-scope">
+            <option value="">Todo</option>
+            <option value="set">Solo sets</option>
+            <option value="card">Solo cartas</option>
+          </select>
+          <button class="btn" id="inclusion-reload">Recargar</button>
+        </div>
+        <div id="inclusion-list" class="list"></div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Sincronización y auditoría</summary>
+      <div class="grid-2">
+        <div class="box">
+          <h2>Sincronizar catálogo</h2>
+          <label class="field">Sets (separados por comas, vacío = incluidos)
+            <input type="text" id="sync-sets" placeholder="fin,fic,fca,tfin,tfic">
+          </label>
+          <label class="field">Límite de cartas por set (pruebas)
+            <input type="number" id="sync-limit" min="1" placeholder="sin límite">
+          </label>
+          <label class="check"><input type="checkbox" id="sync-groups" checked> Usar grupos <code>(g:fin or g:fic)</code></label>
+          <label class="check"><input type="checkbox" id="sync-watched" checked> Buscar en sets genéricos por <code>promo_types</code></label>
+          <button class="btn btn-primary" id="sync-catalog-btn">Sincronizar catálogo</button>
+        </div>
+        <div class="box">
+          <h2>Precios</h2>
+          <p class="muted">Precios Cardmarket EUR vía Scryfall. Actualización diaria aproximada:
+            <strong>no son precios en tiempo real</strong>.</p>
+          <button class="btn btn-primary" id="sync-prices-btn">Actualizar precios</button>
+          <h2 style="margin-top:24px">Importar CSV de ManaBox</h2>
+          <button class="btn" id="import-btn">Reimportar CSV</button>
+          <h2 style="margin-top:24px">Sets nuevos de Final Fantasy</h2>
+          <p class="muted">Busca en Scryfall sets de Final Fantasy que aún no estén en el
+            catálogo (al arrancar se comprueba una vez al día)</p>
+          <button class="btn" id="new-sets-check-btn">Buscar sets nuevos</button>
+        </div>
+      </div>
+      <div class="box">
+        <h2>Estado</h2>
+        <div id="sync-state" class="kv"></div>
+        <h2 style="margin-top:20px">Últimas sincronizaciones</h2>
+        <table class="table" id="sync-log"><thead>
+          <tr><th>Tipo</th><th>Estado</th><th>Inicio</th><th>Fin</th><th>Mensaje</th></tr>
+        </thead><tbody></tbody></table>
+        <h2 style="margin-top:20px">Copias de seguridad</h2>
+        <div class="backup-extra">
+          <label class="field">Carpeta extra para las copias (opcional; p. ej. OneDrive)
+            <input type="text" id="backup-extra-dir" placeholder="C:\Users\tu_usuario\OneDrive\ff-mtg-backups"
+                   autocomplete="off" spellcheck="false">
+          </label>
+          <div class="toolbar">
+            <button class="btn btn-sm" id="backup-extra-save">Guardar</button>
+            <button class="btn btn-sm" id="backup-extra-test">Probar</button>
+            <span id="backup-extra-status" class="muted"></span>
+          </div>
+        </div>
+        <table class="table" id="backup-list"><thead>
+          <tr><th>Fichero</th><th class="num">Tamaño</th><th>Modificado</th></tr>
+        </thead><tbody></tbody></table>
+      </div>
+    </details>
+
+    <details>
+      <summary>Historial de acciones (deshacer)</summary>
+      <div class="box">
+        <p class="muted">Últimos cambios manuales (colección, listas, ignoradas, artes).
+          Las importaciones y el reset van por copia de seguridad.</p>
+        <div class="toolbar">
+          <button class="btn btn-sm" id="activity-reload">Recargar</button>
+        </div>
+        <div id="activity-list" class="list"></div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Móvil, PWA y acceso desde la red local</summary>
+      <div class="box">
+        <h2>Aplicación instalable (PWA)</h2>
+        <p class="muted">Abre la app desde el móvil y añádela a la pantalla de inicio como si fuera
+          una app. En <code>localhost</code> o con HTTPS el navegador ofrece instalarla y guardar el
+          shell para abrirla sin conexión; por la red local en HTTP funciona igual pero sin service
+          worker (limitación de los navegadores).</p>
+        <div class="toolbar">
+          <button type="button" class="btn btn-primary hidden" id="install-btn-advanced" data-install>Instalar app</button>
+        </div>
+        <div id="ios-install-hint" class="banner banner-info hidden">
+          <strong>En iPhone / iPad:</strong> pulsa el botón <em>Compartir</em> de Safari y elige
+          <em>«Añadir a pantalla de inicio»</em>.
+        </div>
+        <p class="muted" id="pwa-status"></p>
+      </div>
+      <div class="box">
+        <h2>Acceso desde la red local</h2>
+        <p class="muted">Con esto activado, la app escucha en toda la red Wi‑Fi (<code>0.0.0.0</code>)
+          y podrás abrirla desde el móvil con la URL de abajo. Por defecto solo escucha en este
+          equipo (<code>127.0.0.1</code>).</p>
+        <label class="check"><input type="checkbox" id="allow-lan"> Permitir acceso desde la red local (LAN)</label>
+        <div class="toolbar">
+          <button type="button" class="btn btn-primary" id="allow-lan-save">Guardar</button>
+          <button type="button" class="btn btn-danger" id="server-restart-btn">Reiniciar servidor</button>
+          <span id="allow-lan-status" class="muted"></span>
+        </div>
+        <div class="kv">
+          <span class="k">URL en la red local</span>
+          <span class="v" id="lan-url">—</span>
+        </div>
+        <div class="banner banner-warn" style="margin-top:12px">
+          <strong>Aviso de seguridad:</strong> la app no tiene autenticación. Activa el acceso LAN
+          solo en una red Wi‑Fi de confianza (nunca en redes públicas): cualquiera en esa red podría
+          ver y modificar la colección. El service worker (offline real) y la instalación completa
+          necesitan HTTPS o <code>localhost</code>; por la red local en HTTP es un atajo web.
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Importar y exportar</summary>
+      <div class="box">
+        <h2>Artes</h2>
+        <p class="muted">Exporta o importa la lista de artes (CSV) y carga en la lista todas las
+          artes del catálogo. Las artes se ven en <strong>Colección</strong> y <strong>Faltantes</strong>
+          eligiendo la categoría «Artes» o «Artes doradas».</p>
+        <div class="toolbar">
+          <a class="btn" href="/api/artcards/export.csv">Exportar artes (CSV)</a>
+          <button class="btn" id="artcards-import-btn">Importar artes</button>
+          <button class="btn" id="artcard-populate">Cargar todas</button>
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Copia completa (ZIP)</summary>
+      <div class="box">
+        <p class="muted">Un ZIP incluye colección, listas, ignoradas y artes.
+          Restaurar reemplaza esos datos. Úsalo para pasar la app a otro equipo o hacer una copia.</p>
+        <div class="toolbar">
+          <a class="btn" href="/api/export/zip">Exportar copia completa</a>
+          <input type="file" id="zip-file" accept=".zip">
+          <select id="zip-mode">
+            <option value="merge">Combinar</option>
+            <option value="replace">Reemplazar</option>
+          </select>
+          <button class="btn btn-primary" id="zip-import-btn" disabled>Restaurar copia</button>
+        </div>
+        <div id="zip-result" class="kv"></div>
+      </div>
+    </details>
+  </section>
+</main>
+
+<footer class="footer">
+  <span>Materia Vault · Código abierto bajo licencia <a href="/api/license" target="_blank" rel="noopener">MIT</a></span>
+  <span class="muted">Magic: The Gathering · Final Fantasy</span>
+</footer>
+
+<!-- Ficha de detalle: <dialog> nativo (foco atrapado, Escape gratis) -->
+<dialog id="card-modal" class="card-modal" aria-labelledby="card-modal-title">
+  <div class="modal-body">
+    <button type="button" class="modal-close" id="card-modal-close" aria-label="Cerrar ficha">×</button>
+    <div class="modal-art" id="card-modal-art" aria-live="polite"></div>
+    <div class="modal-info" id="card-modal-info"></div>
+  </div>
+</dialog>
+
+<!-- Importador contextual: colección, lista o artes -->
+<dialog id="import-modal" class="card-modal import-modal" aria-labelledby="import-modal-title">
+  <div class="modal-body import-body">
+    <button type="button" class="modal-close" id="import-modal-close" aria-label="Cerrar importación">×</button>
+    <h2 class="modal-title" id="import-modal-title">Importar</h2>
+    <p class="modal-sub" id="import-modal-desc"></p>
+    <div id="import-modal-fields"></div>
+    <div class="toolbar">
+      <button class="btn" id="import-modal-cancel">Cancelar</button>
+      <button class="btn btn-primary" id="import-modal-run" disabled>Importar</button>
+    </div>
+    <div id="import-modal-result" class="kv"></div>
+  </div>
+</dialog>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
