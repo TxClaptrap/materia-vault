@@ -85,7 +85,7 @@ if ($Limpio) {
     & $py -m app.cli curate
     if ($LASTEXITCODE -ne 0) { throw "Fallo 'curate'" }
     Write-Step "auditando el catalogo contra all_cards (descarga el bulk)"
-    & $py -m app.cli audit-bulk --apply
+    & $py -m app.cli audit-bulk
     if ($LASTEXITCODE -ne 0) { throw "Fallo 'audit-bulk'" }
 } else {
     Write-Step "copiando la base de datos (backup API de SQLite)"
