@@ -506,9 +506,14 @@ def apply_prices(conn, scryfall_id: str, prices: dict, synced_at: str | None = N
     stamp = synced_at or db.now_iso()
     updated = 0
     rows = conn.execute(
-        "SELECT id, finish FROM variants WHERE scryfall_id = ?", (scryfall_id,)
+        "SELECT id, finish, price_source FROM variants WHERE scryfall_id = ?",
+        (scryfall_id,),
     ).fetchall()
     for row in rows:
+        # Las variantes de los datos de prueba conservan su precio inventado:
+        # asi la grafica de ejemplo sigue cuadrando aunque se sincronicen precios.
+        if row["price_source"] == "demo":
+            continue
         price = price_for_finish(prices, row["finish"])
         conn.execute(
             "UPDATE variants SET price_eur=?, price_currency='EUR', "

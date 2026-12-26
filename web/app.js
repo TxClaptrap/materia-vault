@@ -54,6 +54,38 @@ function plural(n, singular, pluralForm) {
 
 function imgUrl(sid, size = "small") { return `/api/image/${encodeURIComponent(sid)}?size=${size}`; }
 
+/* Dialogo de confirmacion propio.
+   El confirm() nativo de Chromium muestra el origen ("127.0.0.1:8765 dice"),
+   que en una app de escritorio queda feo y confunde. Este usa el mismo estilo
+   que el resto de la interfaz. Devuelve una promesa con true/false. */
+function askConfirm(message, options = {}) {
+  return new Promise((resolve) => {
+    const dlg = document.createElement("dialog");
+    dlg.className = "card-modal confirm-modal";
+    dlg.innerHTML = `
+      <div class="modal-body">
+        <h2 class="modal-title">${esc(options.title || "Confirmar")}</h2>
+        <p class="modal-sub confirm-text">${esc(message)}</p>
+        <div class="toolbar confirm-actions">
+          <button type="button" class="btn" data-confirm-cancel>Cancelar</button>
+          <button type="button" class="btn ${options.danger === false ? "btn-primary" : "btn-danger"}"
+                  data-confirm-ok>${esc(options.okText || "Aceptar")}</button>
+        </div>
+      </div>`;
+    document.body.appendChild(dlg);
+    const done = (value) => {
+      try { dlg.close(); } catch { /* ya cerrado */ }
+      dlg.remove();
+      resolve(value);
+    };
+    dlg.querySelector("[data-confirm-cancel]").addEventListener("click", () => done(false));
+    dlg.querySelector("[data-confirm-ok]").addEventListener("click", () => done(true));
+    dlg.addEventListener("cancel", (event) => { event.preventDefault(); done(false); });
+    dlg.addEventListener("click", (event) => { if (event.target === dlg) done(false); });
+    dlg.showModal();
+  });
+}
+
 function thumb(item) {
   if (!item.scryfall_id) return '<div class="thumb-ph">sin ID</div>';
   return `<img loading="lazy" decoding="async" src="${imgUrl(item.scryfall_id)}" alt=""
@@ -1793,7 +1825,7 @@ async function bindModalActions(d) {
   });
 
   document.getElementById("modal-remove").addEventListener("click", async () => {
-    if (!confirm("¿Quitar esta variante de la colección?")) return;
+    if (!(await askConfirm("¿Quitar esta variante de la colección?", { okText: "Quitar" }))) return;
     try {
       const res = await api("/api/collection/remove", {
         method: "POST",
@@ -2049,7 +2081,7 @@ async function bindGroupActions(g) {
   });
 
   document.getElementById("group-remove").addEventListener("click", async () => {
-    if (!confirm("¿Quitar esta copia de la colección?")) return;
+    if (!(await askConfirm("¿Quitar esta copia de la colección?", { okText: "Quitar" }))) return;
     try {
       const res = await api("/api/collection/remove", {
         method: "POST",
@@ -2170,7 +2202,7 @@ async function bindGroupActions(g) {
     });
 
     document.getElementById("group-remove-from-list").addEventListener("click", async () => {
-      if (!confirm("¿Quitar esta carta de la lista? No se borra de la colección.")) return;
+      if (!(await askConfirm("¿Quitar esta carta de la lista? No se borra de la colección.", { okText: "Quitar" }))) return;
       try {
         const res = await api(`/api/lists/items/${itemId}`, { method: "DELETE" });
         toastWithUndo("Quitada de la lista", res);
@@ -2299,7 +2331,7 @@ async function runImportDialog() {
     if (!target) { toast("Indica la lista de destino", "error"); return; }
   }
   if (mode === "replace" &&
-      !confirm("¿Reemplazar el contenido del destino con este fichero? Se hará una copia de seguridad antes.")) {
+      !(await askConfirm("¿Reemplazar el contenido del destino con este fichero? Se hará una copia de seguridad antes.", { okText: "Reemplazar" }))) {
     return;
   }
 
@@ -2361,7 +2393,7 @@ async function runZipImport() {
   const result = document.getElementById("zip-result");
   if (!file) { toast("Elige un ZIP", "error"); return; }
   if (mode === "replace" &&
-      !confirm("¿Reemplazar colección, listas, ignoradas y artes con este ZIP? Se hará una copia de seguridad antes.")) {
+      !(await askConfirm("¿Reemplazar colección, listas, ignoradas y artes con este ZIP? Se hará una copia de seguridad antes.", { okText: "Reemplazar" }))) {
     return;
   }
 
@@ -2492,7 +2524,7 @@ async function saveLanSetting() {
 }
 
 async function restartServer() {
-  if (!confirm("¿Reiniciar el servidor? La página se recargará en unos segundos.")) return;
+  if (!(await askConfirm("¿Reiniciar el servidor? La página se recargará en unos segundos.", { okText: "Reiniciar" }))) return;
   const btn = document.getElementById("server-restart-btn");
   if (btn) btn.disabled = true;
   toast("Reiniciando el servidor…");
@@ -2567,7 +2599,7 @@ document.addEventListener("click", async (event) => {
   if (del) {
     event.preventDefault();
     event.stopPropagation();
-    if (!confirm("¿Quitar esta alerta de precio?")) return;
+    if (!(await askConfirm("¿Quitar esta alerta de precio?", { okText: "Quitar" }))) return;
     del.disabled = true;
     try {
       const res = await api(`/api/alerts/${del.dataset.alertDelete}`, { method: "DELETE" });
@@ -2632,7 +2664,7 @@ document.getElementById("list-rename-btn").addEventListener("click", async () =>
 
 document.getElementById("list-delete").addEventListener("click", async () => {
   if (!state.selectedList) return;
-  if (!confirm("¿Borrar esta lista? Las cartas seguirán en la colección.")) return;
+  if (!(await askConfirm("¿Borrar esta lista? Las cartas seguirán en la colección.", { okText: "Borrar" }))) return;
   try {
     const deleted = await api(`/api/lists/${state.selectedList}`, { method: "DELETE" });
     state.selectedList = null;
@@ -2664,7 +2696,7 @@ document.getElementById("candidate-status").addEventListener("change", loadCatal
 document.getElementById("curation-reload").addEventListener("click", loadCuration);
 document.getElementById("curation-decision").addEventListener("change", loadCuration);
 document.getElementById("curation-run").addEventListener("click", async () => {
-  if (!confirm("Se aplicarán las reglas curadas y se decidirá sobre las candidatas. ¿Seguir?")) return;
+  if (!(await askConfirm("Se aplicarán las reglas curadas y se decidirá sobre las candidatas. ¿Seguir?", { okText: "Continuar", danger: false }))) return;
   const btn = document.getElementById("curation-run");
   btn.disabled = true;
   try {
@@ -2907,10 +2939,11 @@ document.getElementById("server-restart-btn").addEventListener("click", restartS
 const demoDataBtn = document.getElementById("demo-data-btn");
 if (demoDataBtn) {
   demoDataBtn.addEventListener("click", async () => {
-    const ok = confirm(
+    const ok = await askConfirm(
       "Se sustituirá la colección actual por una de ejemplo " +
       "(cartas, precios, histórico, listas y alertas).\n\n" +
-      "Antes se guarda una copia de seguridad. ¿Seguir?"
+      "Antes se guarda una copia de seguridad. ¿Seguir?",
+      { title: "Cargar datos de prueba", okText: "Cargar" }
     );
     if (!ok) return;
     const status = document.getElementById("demo-data-status");

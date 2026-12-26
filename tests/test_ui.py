@@ -115,9 +115,12 @@ class TestAcciones(unittest.TestCase):
             self.assertIn(f'id="{element}"', JS)
 
     def test_confirmacion_en_borrados(self):
-        self.assertIn('confirm("¿Quitar esta variante de la colección?")', JS)
-        self.assertIn('confirm("¿Borrar esta lista?', JS)
-        self.assertIn('confirm("¿Quitar esta carta de la lista?', JS)
+        # Dialogo propio en vez del confirm() nativo (que muestra el origen).
+        self.assertIn("function askConfirm", JS)
+        self.assertIn('askConfirm("¿Quitar esta variante de la colección?"', JS)
+        self.assertIn('askConfirm("¿Borrar esta lista?', JS)
+        self.assertIn('askConfirm("¿Quitar esta carta de la lista?', JS)
+        self.assertNotIn("confirm(\"", JS)
 
     def test_mensajes_de_exito_y_error(self):
         self.assertIn("function toast", JS)

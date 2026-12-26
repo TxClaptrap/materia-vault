@@ -67,7 +67,10 @@ class TestTarjetaFinal(unittest.TestCase):
         self.assertIn("function setBadge", JS)
         self.assertIn("/api/seticon/", JS)
         self.assertIn("set-icon", CSS)
-        self.assertIn("backdrop-filter: blur(6px)", CSS)
+        # Sin backdrop-filter: el desenfoque en vivo disparaba la CPU. Se
+        # comprueba que NO vuelve a colarse en la tarjeta ni en la barra fija.
+        self.assertNotIn("backdrop-filter", CSS)
+        self.assertIn("box-shadow: 0 0 16px rgba(124, 92, 255, .45)", CSS)
         self.assertIn("body.cols-4 .mcard-compact", CSS)
         # A 3+ columnas las acciones pasan al detalle (no se quedan en la tarjeta).
         self.assertIn("body.cols-6 .card-actions", CSS)
