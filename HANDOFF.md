@@ -77,9 +77,18 @@ Release: **https://github.com/TxClaptrap/materia-vault/releases/tag/v0.1.0**
 Los dos llevan **4.419 imágenes** dentro y una base **solo de catálogo** (sin la
 colección del usuario).
 
-> Los binarios de `dist/` son anteriores al pulido del 29/12/2026. Hay que
-> reconstruir el portable `-Limpio` y el `.exe` en Windows antes de subir una
-> release nueva.
+### Construcción local (29/12/2026)
+
+| Asset | Tamaño | Notas |
+| --- | ---: | --- |
+| `dist\MateriaVault.exe` | 333,6 MB | Reconstruido con el payload nuevo; aún no subido a GitHub |
+| `dist\materia-vault-portable-20261229-031837.zip` | 332,7 MB | 4.422 imágenes, `VERSION` 0.1.0, **sin** `config\settings.json` |
+| `dist\ff-mtg-payload.zip` | 332,7 MB | Copia idéntica al portable anterior |
+
+Verificado: el payload embebido en el `.exe` coincide por SHA-256 con el
+portable; el portable extraído arranca con `runtime\python.exe`, responde
+`0.1.0` y `stats` funciona. El ZIP conserva las barras invertidas de
+`.NET Framework` en los nombres internos (igual que las builds anteriores).
 
 ---
 
@@ -242,11 +251,20 @@ cd ~/ff-mtg && python3 -m app.cli serve --open
 
 Y cuando termines, sincroniza el código de vuelta (no `data/`).
 
-### 8.2 El `.exe` solo se compila en Windows
+### 8.2 El `.exe` solo se compila con herramientas de Windows (también desde WSL)
 
-`crear-exe.ps1` usa `csc.exe` (.NET Framework) y las DLL de WebView2. Desde WSL
-no se puede. Si hay que publicar una versión nueva del `.exe`, se hace en
-PowerShell de Windows.
+`crear-exe.ps1` usa `csc.exe` (.NET Framework) y las DLL de WebView2. No hay
+PowerShell de Linux, pero WSL2 puede invocar los ejecutables de Windows:
+
+```bash
+/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile \
+  -ExecutionPolicy Bypass -File 'C:\Claptrap\proyectos\ff-mtg\crear-portable.ps1' -Limpio
+./runtime/python.exe -m unittest discover -s tests -t .   # Python embebido Windows
+```
+
+Comprobado el 29/12/2026: parser de PowerShell 5.1, `csc.exe` compila
+`FFMTG.cs` y la suite pasa con `runtime/python.exe`. Si algo falla en el
+empaquetado, el diagnóstico está en la salida de PowerShell.
 
 ### 8.3 `gh` y el push desde WSL
 
@@ -365,7 +383,10 @@ $gh = 'C:\Claptrap\tools\gh\gh.exe'
    `VERSION`, `LICENSE`, `ATTRIBUTION.md` y `CHANGELOG.md`.
 5. **Docs:** `MateriaVault.exe`, carpeta `MateriaVault`, nombre real del
    portable; retirada la mención falsa a una regla de firewall.
-6. **Tests:** 7 pruebas nuevas (701 OK, 1 skipped).
+6. **Tests:** 7 pruebas nuevas (701 OK, 1 skipped), también con
+   `runtime\python.exe` de Windows.
+7. **Build Windows desde WSL:** PowerShell 5.1 y `csc.exe` invocados por
+   interop; portable `-Limpio` y `.exe` reconstruidos y verificados.
 
 ## 12. Qué se hizo en la sesión anterior (26/12/2026)
 

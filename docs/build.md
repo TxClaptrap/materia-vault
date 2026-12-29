@@ -23,8 +23,17 @@ python3 -m unittest discover -s tests -t .   # 701 OK
 python3 -m app.cli serve --open              # http://127.0.0.1:8765
 ```
 
-Lo que **no** se puede hacer desde WSL es compilar el `.exe` ni el portable:
-necesitan `csc.exe`, el Python embeddable de Windows y las DLL de WebView2.
+El `.exe` y el portable necesitan herramientas de Windows (`csc.exe`, el Python
+embebido y las DLL de WebView2), pero **WSL2 puede invocarlas** por interop:
+
+```bash
+/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile \
+  -ExecutionPolicy Bypass -File 'C:\Claptrap\proyectos\ff-mtg\crear-portable.ps1' -Limpio
+./runtime/python.exe -m unittest discover -s tests -t .
+```
+
+No hay `pwsh` de Linux, así que se usa el `powershell.exe` de Windows con rutas
+de Windows (`C:\...`).
 
 > **Aviso con SQLite:** `/mnt/c` es DrvFs (lento y con bloqueos raros en WAL).
 > Para trabajo pesado (importar, sincronizar, auditar) copia el proyecto a ext4
