@@ -18,6 +18,8 @@ Todas las versiones relevantes de Materia Vault. Formato basado en
   la página actual ya no existe.
 - `VERSION` como fuente única de la versión; `VERSIONING.md` y este
   `[Unreleased]`.
+- CI en GitHub Actions (Ubuntu y Windows, Python 3.12) y README con sección de
+  versionado y enlaces de contribución.
 
 ### Changed
 

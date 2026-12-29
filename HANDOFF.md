@@ -386,7 +386,11 @@ $gh = 'C:\Claptrap\tools\gh\gh.exe'
 6. **Tests:** 7 pruebas nuevas (701 OK, 1 skipped), también con
    `runtime\python.exe` de Windows.
 7. **Build Windows desde WSL:** PowerShell 5.1 y `csc.exe` invocados por
-   interop; portable `-Limpio` y `.exe` reconstruidos y verificados.
+   interop; portable `-Limpio` y `.exe` reconstruidos y verificados. El `.exe`
+   abre bien en Windows (probado por el usuario).
+8. **Repo GitHub:** README con sección de versionado y enlaces de contribución,
+   CI en `.github/workflows/tests.yml` (Ubuntu + Windows, Python 3.12),
+   metadatos de topics/descripción revisados y `main` empujado a `origin`.
 
 ## 12. Qué se hizo en la sesión anterior (26/12/2026)
 

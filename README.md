@@ -107,6 +107,9 @@ puerto libre, abre la ventana y actualiza el código sin tocar `data/`.
 - [`docs/build.md`](docs/build.md) — portable, `.exe` y release.
 - [`CHANGELOG.md`](CHANGELOG.md) — cambios por versión.
 - [`VERSIONING.md`](VERSIONING.md) — política de versionado y releases.
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — cómo contribuir y estilo del código.
+- [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) — código de conducta.
+- [`ATTRIBUTION.md`](ATTRIBUTION.md) — atribución de datos, imágenes y fuentes.
 
 ## Datos y privacidad
 
@@ -116,6 +119,12 @@ puerto libre, abre la ventana y actualiza el código sin tocar `data/`.
   red local desde Avanzado (útil para el móvil como PWA).
 - No hay telemetría. Las únicas conexiones salientes son a Scryfall (catálogo,
   precios e imágenes) y a CardTrader (imágenes de artes sin firma).
+
+## Versionado
+
+Este repositorio sigue [SemVer](https://semver.org/lang/es/) y su historial está
+en [`CHANGELOG.md`](CHANGELOG.md). La versión actual está en [`VERSION`](VERSION).
+Las reglas para releases y hotfixes están en [`VERSIONING.md`](VERSIONING.md).
 
 ## Licencia
 
