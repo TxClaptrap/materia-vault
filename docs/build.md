@@ -12,6 +12,25 @@ bundler, ni dependencias de Python: solo el intérprete.
 - **.NET Framework 4.x** (`csc.exe`) para el lanzador. Viene con Windows.
 - **WebView2 Runtime** en el equipo destino (Windows 11 ya lo trae).
 
+## WSL y Linux
+
+La app en sí es **multiplataforma**: solo usa la biblioteca estándar. En WSL se
+desarrolla y se prueba igual:
+
+```bash
+cd /mnt/c/Claptrap/proyectos/ff-mtg
+python3 -m unittest discover -s tests -t .   # 694 OK
+python3 -m app.cli serve --open              # http://127.0.0.1:8765
+```
+
+Lo que **no** se puede hacer desde WSL es compilar el `.exe` ni el portable:
+necesitan `csc.exe`, el Python embeddable de Windows y las DLL de WebView2.
+
+> **Aviso con SQLite:** `/mnt/c` es DrvFs (lento y con bloqueos raros en WAL).
+> Para trabajo pesado (importar, sincronizar, auditar) copia el proyecto a ext4
+> (`cp -a /mnt/c/Claptrap/proyectos/ff-mtg ~/ff-mtg`) y sincroniza el código de
+> vuelta al terminar. No copies `data/` de un lado a otro con la app abierta.
+
 ## Desarrollo
 
 ```powershell
