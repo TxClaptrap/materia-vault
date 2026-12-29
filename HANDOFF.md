@@ -45,9 +45,10 @@ Release: **https://github.com/TxClaptrap/materia-vault/releases/tag/v0.1.0**
 
 ### Código
 
-- 110 ficheros versionados, ~4,9 MB. Sin binarios pesados.
-- Árbol de trabajo limpio; `main` va 11 commits por delante de `origin/main` (pendientes de push).
-- Último commit de código: `a901240 Pulido Windows y versionado del ecosistema` (29/12/2026).
+- 111 ficheros versionados, ~5 MB. Sin binarios pesados.
+- Árbol de trabajo limpio; `main` sincronizado con `origin/main`.
+- Último commit de código/CI: `8743385 CI: actualiza checkout y setup-python a v7` (29/12/2026).
+- CI de GitHub Actions en verde en Ubuntu y Windows (`.github/workflows/tests.yml`).
 - Versión única en `VERSION` (`0.1.0`); `CHANGELOG.md` con `[Unreleased]` y `VERSIONING.md`.
 - `AGENTS.md` y `.opencode/memoria/` son locales (ignorados en git), como en el resto del ecosistema.
 
