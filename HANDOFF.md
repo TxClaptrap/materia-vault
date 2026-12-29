@@ -46,8 +46,8 @@ Release: **https://github.com/TxClaptrap/materia-vault/releases/tag/v0.1.0**
 ### Código
 
 - 110 ficheros versionados, ~4,9 MB. Sin binarios pesados.
-- Árbol de trabajo limpio; `main` va por delante de `origin/main` (commits locales pendientes de push).
-- Último commit de código: ver `git log -1 --stat` (pulido Windows + reglas OpenCode, 29/12/2026).
+- Árbol de trabajo limpio; `main` va 11 commits por delante de `origin/main` (pendientes de push).
+- Último commit de código: `a901240 Pulido Windows y versionado del ecosistema` (29/12/2026).
 - Versión única en `VERSION` (`0.1.0`); `CHANGELOG.md` con `[Unreleased]` y `VERSIONING.md`.
 - `AGENTS.md` y `.opencode/memoria/` son locales (ignorados en git), como en el resto del ecosistema.
 
