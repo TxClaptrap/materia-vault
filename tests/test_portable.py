@@ -12,6 +12,22 @@ from tests.helpers import ROOT
 RUNTIME = ROOT / "runtime" / "python.exe"
 SCRIPT = ROOT / "crear-portable.ps1"
 LAUNCHER = ROOT / "iniciar.ps1"
+EXE_LAUNCHER = ROOT / "tools" / "launcher" / "FFMTG.cs"
+
+
+class TestVersion(unittest.TestCase):
+    def test_version_es_la_fuente_de_la_app(self):
+        path = ROOT / "VERSION"
+        self.assertTrue(path.exists(), "falta el fichero VERSION")
+        version = path.read_text(encoding="utf-8").strip()
+        self.assertRegex(version, r"^\d+\.\d+\.\d+$")
+        from app import __version__
+
+        self.assertEqual(__version__, version)
+
+    def test_changelog_tiene_unreleased(self):
+        text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertIn("## [Unreleased]", text)
 
 
 @unittest.skipUnless(RUNTIME.exists(), "runtime/python.exe no instalado")
@@ -74,6 +90,27 @@ class TestPortableScript(unittest.TestCase):
         text = SCRIPT.read_text(encoding="utf-8")
         self.assertIn("stamp", text)
         self.assertIn("Move-Item", text)
+
+    def test_incluye_version(self):
+        text = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn('"VERSION"', text)
+
+    def test_limpio_excluye_settings_personal(self):
+        text = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn(
+            '$personalSettings = Join-Path $build "config\\settings.json"',
+            text,
+        )
+
+    def test_el_lanzador_exe_actualiza_ficheros_de_version(self):
+        text = EXE_LAUNCHER.read_text(encoding="utf-8")
+        for name in ('"VERSION"', '"LICENSE"', '"ATTRIBUTION.md"', '"CHANGELOG.md"'):
+            self.assertIn(name, text)
+
+    def test_el_lanzador_exe_no_pisa_settings_al_actualizar(self):
+        text = EXE_LAUNCHER.read_text(encoding="utf-8")
+        self.assertIn("skipSettings", text)
+        self.assertIn('"settings.json"', text)
 
     def test_launcher_prefiere_el_runtime(self):
         text = LAUNCHER.read_text(encoding="utf-8")

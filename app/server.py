@@ -24,6 +24,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 from . import (
+    __version__,
     activity,
     alerts,
     artcards,
@@ -236,7 +237,7 @@ class Api:
         # este escuchando en el mismo puerto.
         return self._json({
             "ok": True,
-            "version": "0.1.0",
+            "version": __version__,
             "instance": config.instance_id(),
         })
 

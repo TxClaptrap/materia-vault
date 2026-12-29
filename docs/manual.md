@@ -712,15 +712,16 @@ caen al Python del sistema.
 .\crear-portable.ps1 -SinCacheImagenes
 ```
 
-Genera `dist\ff-mtg-portable-AAAAMMDD-HHMMSS.zip` con:
+Genera `dist\materia-vault-portable-AAAAMMDD-HHMMSS.zip` con:
 
 | Incluye | Excluye |
 | --- | --- |
 | `app`, `web`, `config`, `fixtures`, `docs` | `data/cache/bulk` (209 MB, regenerable) |
-| `runtime` (Python embeddable) | `data/backups` |
-| `iniciar.bat`, `iniciar.ps1`, `README.md` | `data/logs` |
-| `data/ffmtg.db` (copia consistente vía backup API) | `__pycache__`, `*.pyc` |
-| `config/settings.json` | |
+| `runtime` (Python embebido) | `data/backups` |
+| `iniciar.bat`, `iniciar.ps1`, `README.md`, `LICENSE` | `data/logs` |
+| `ATTRIBUTION.md`, `CHANGELOG.md`, `VERSION` | `__pycache__`, `*.pyc` |
+| `data/ffmtg.db` (copia consistente vía backup API) | `config/settings.json` en `-Limpio` |
+| `config/settings.json` (solo copia personal) | |
 | `data/cache/images` + `data/cache/icons` (offline) | |
 
 El nombre lleva fecha y hora, así que **nunca se pisa** un ZIP anterior. Las
@@ -734,10 +735,10 @@ imágenes van dentro por defecto, así que el portable funciona sin internet; us
 .\crear-exe.ps1 -SinCacheImagenes
 ```
 
-Genera `dist\FF-MTG.exe`: un **único ejecutable** con la app dentro que abre una
+Genera `dist\MateriaVault.exe`: un **único ejecutable** con la app dentro que abre una
 **ventana de Windows** (WebView2), sin consola ni navegador externo.
 
-- La primera vez se instala en una carpeta `FF-MTG` junto al .exe (con barra de
+- La primera vez se instala en una carpeta `MateriaVault` junto al .exe (con barra de
   progreso) y arranca.
 - Las siguientes veces abre la ventana directamente.
 - Al cerrar la ventana se para el servidor.

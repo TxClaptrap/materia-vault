@@ -315,9 +315,13 @@ static class Program
 
     //: Carpetas/ficheros de codigo que se actualizan sin tocar los datos.
     static readonly string[] CodeDirs = { "app", "web", "config", "fixtures", "docs", "runtime" };
-    static readonly string[] CodeFiles = { "iniciar.bat", "iniciar.ps1", "README.md", ".gitignore" };
+    static readonly string[] CodeFiles = {
+        "iniciar.bat", "iniciar.ps1", "README.md", ".gitignore",
+        "VERSION", "LICENSE", "ATTRIBUTION.md", "CHANGELOG.md"
+    };
 
-    //: Instala la app o la actualiza si el .exe es mas nuevo, SIN tocar data/.
+    //: Instala la app o la actualiza si el .exe es mas nuevo, SIN tocar data/
+    //: ni config/settings.json (los ajustes del usuario se conservan).
     static void EnsurePayload(string exePath, string target, SplashForm splash)
     {
         string python = Path.Combine(target, "runtime", "python.exe");
@@ -350,13 +354,14 @@ static class Program
             }
             else
             {
-                // Solo el codigo: la base de datos y las imagenes no se tocan.
+                // Solo el codigo: la base de datos, las imagenes y los ajustes
+                // personales no se tocan.
                 foreach (string dir in CodeDirs)
                 {
                     string src = Path.Combine(temp, dir);
                     if (Directory.Exists(src))
                     {
-                        CopyTree(src, Path.Combine(target, dir));
+                        CopyTree(src, Path.Combine(target, dir), dir == "config");
                     }
                 }
                 foreach (string file in CodeFiles)
@@ -420,17 +425,18 @@ static class Program
         }
     }
 
-    static void CopyTree(string source, string destination)
+    static void CopyTree(string source, string destination, bool skipSettings = false)
     {
         Directory.CreateDirectory(destination);
         foreach (string file in Directory.GetFiles(source))
         {
             string name = Path.GetFileName(file);
+            if (skipSettings && name == "settings.json") continue;
             File.Copy(file, Path.Combine(destination, name), true);
         }
         foreach (string dir in Directory.GetDirectories(source))
         {
-            CopyTree(dir, Path.Combine(destination, Path.GetFileName(dir)));
+            CopyTree(dir, Path.Combine(destination, Path.GetFileName(dir)), skipSettings);
         }
     }
 

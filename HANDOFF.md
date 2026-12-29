@@ -14,7 +14,7 @@
 - **Dónde vive:** `C:\Claptrap\proyectos\ff-mtg` (Windows) =
   `/mnt/c/Claptrap/proyectos/ff-mtg` (WSL).
 - **Estado:** versión **0.1.0** publicada en GitHub con `.exe` y portable.
-- **Tests:** **694 OK** (1 skipped), en Windows y en WSL.
+- **Tests:** **701 OK** (1 skipped), en Windows y en WSL.
 - **Datos reales del usuario:** en `data/` (no versionado). 1.931 cartas.
 - **Lo que falta:** versión móvil (APK), histórico de precios real, y pulir arte.
 - **Regla de oro:** el repo **no lleva imágenes ni datos**; el portable las
@@ -45,9 +45,11 @@ Release: **https://github.com/TxClaptrap/materia-vault/releases/tag/v0.1.0**
 
 ### Código
 
-- 107 ficheros versionados, 4,8 MB. Sin binarios pesados.
-- `git log` limpio, sin cambios pendientes.
-- Último commit: `b271c1d Paginador con numeros, primera y ultima pagina y salto de 10`.
+- 110 ficheros versionados, ~4,9 MB. Sin binarios pesados.
+- Árbol de trabajo limpio; `main` va por delante de `origin/main` (commits locales pendientes de push).
+- Último commit de código: ver `git log -1 --stat` (pulido Windows + reglas OpenCode, 29/12/2026).
+- Versión única en `VERSION` (`0.1.0`); `CHANGELOG.md` con `[Unreleased]` y `VERSIONING.md`.
+- `AGENTS.md` y `.opencode/memoria/` son locales (ignorados en git), como en el resto del ecosistema.
 
 ### Datos reales del usuario (en `data/`, NO en git)
 
@@ -75,6 +77,10 @@ Release: **https://github.com/TxClaptrap/materia-vault/releases/tag/v0.1.0**
 Los dos llevan **4.419 imágenes** dentro y una base **solo de catálogo** (sin la
 colección del usuario).
 
+> Los binarios de `dist/` son anteriores al pulido del 29/12/2026. Hay que
+> reconstruir el portable `-Limpio` y el `.exe` en Windows antes de subir una
+> release nueva.
+
 ---
 
 ## 3. Arrancar en 30 segundos
@@ -93,7 +99,7 @@ localhost).
 ### Tests
 
 ```bash
-python3 -m unittest discover -s tests -t .     # 694 OK, ~17 s en WSL
+python3 -m unittest discover -s tests -t .     # 701 OK, ~17 s en WSL
 ```
 
 ### En Windows (para el .exe)
@@ -146,7 +152,7 @@ tools/
   launcher/FFMTG.cs Lanzador WinForms + WebView2 (el .exe)
   launcher/app.ico  Icono multi-tamaño
   make_icons.py     Regenera iconos PNG + .ico (sin Pillow)
-tests/              694 pruebas, sin red, con BD temporales
+tests/              701 pruebas, sin red, con BD temporales
 docs/               manual.md, api.md, architecture.md, build.md
 crear-portable.ps1  ZIP portable (con -Limpio para la versión pública)
 crear-exe.ps1       .exe (con -Limpio y -Payload para reutilizar un portable)
@@ -347,7 +353,21 @@ $gh = 'C:\Claptrap\tools\gh\gh.exe'
 
 ---
 
-## 11. Qué se hizo en la última sesión (26/12/2026)
+## 11. Qué se hizo en la última sesión (29/12/2026, pulido Windows)
+
+1. **Versión única:** `VERSION` (`0.1.0`), `app/__init__.py` la lee y
+   `/api/health` publica `app.__version__`.
+2. **Ecosistema OpenCode:** `VERSIONING.md`, `CHANGELOG.md` con `[Unreleased]`
+   y enlaces; `AGENTS.md` + `.opencode/memoria/` locales (ignorados en git).
+3. **Portable público sin ajustes personales:** `crear-portable.ps1 -Limpio`
+   elimina `config/settings.json` antes de construir e incluye `VERSION`.
+4. **Lanzador `.exe`:** al actualizar no pisa `config/settings.json` y refresca
+   `VERSION`, `LICENSE`, `ATTRIBUTION.md` y `CHANGELOG.md`.
+5. **Docs:** `MateriaVault.exe`, carpeta `MateriaVault`, nombre real del
+   portable; retirada la mención falsa a una regla de firewall.
+6. **Tests:** 7 pruebas nuevas (701 OK, 1 skipped).
+
+## 12. Qué se hizo en la sesión anterior (26/12/2026)
 
 Todo está en `git log`, pero el contexto importa:
 
@@ -369,7 +389,7 @@ Todo está en `git log`, pero el contexto importa:
 
 ---
 
-## 12. Chuleta de comandos
+## 13. Chuleta de comandos
 
 ```bash
 # Arrancar
@@ -407,10 +427,10 @@ python3 -m app.cli stats
 
 ---
 
-## 13. Si algo no cuadra
+## 14. Si algo no cuadra
 
 1. `python3 -m app.cli stats` → resumen real de la base.
 2. `python3 -m app.cli coverage` → ¿el catálogo es fiable y por qué no?
 3. `data/logs/` y la tabla `sync_log` → qué pasó en la última sincronización.
-4. `python3 -m unittest discover -s tests -t .` → 694 pruebas en 17 s.
+4. `python3 -m unittest discover -s tests -t .` → 701 pruebas en 17 s.
 5. `docs/manual.md` → el detalle de cada función, escrito en su día.

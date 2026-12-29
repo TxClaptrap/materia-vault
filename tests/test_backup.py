@@ -6,7 +6,7 @@ from __future__ import annotations
 import sqlite3
 import unittest
 
-from tests.helpers import DbTestCase
+from tests.helpers import DbTestCase, aislar_settings
 
 from app import backup, config, db
 
@@ -65,18 +65,11 @@ class TestBackup(DbTestCase):
 
     def test_backup_before_write_respeta_el_interruptor(self):
         self.prepare()
-        settings_file = config.SETTINGS_FILE
-        previous = settings_file.read_text(encoding="utf-8") if settings_file.exists() else None
-        try:
+        with aislar_settings():
             config.save_settings({"backup_enabled": False})
             self.assertIsNone(backup.backup_before_write("test", conn=self.conn))
-        finally:
-            # No dejar rastro en la configuracion real del proyecto.
-            if previous is None:
-                settings_file.unlink(missing_ok=True)
-            else:
-                settings_file.write_text(previous, encoding="utf-8")
-        self.assertIsNotNone(backup.backup_before_write("test", conn=self.conn))
+            config.save_settings({"backup_enabled": True})
+            self.assertIsNotNone(backup.backup_before_write("test", conn=self.conn))
 
     def test_la_importacion_hace_copia_antes_de_escribir(self):
         stats = self.import_fixture()

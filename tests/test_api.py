@@ -40,6 +40,17 @@ class TestApiBasics(ApiTestCase):
         _, second, _ = self.call("GET", "/api/health")
         self.assertEqual(first["instance"], second["instance"])
 
+    def test_health_publica_la_version_de_la_app(self):
+        from app import server
+
+        original = server.__version__
+        try:
+            server.__version__ = "9.9.9"
+            _, payload, _ = self.call("GET", "/api/health")
+            self.assertEqual(payload["version"], "9.9.9")
+        finally:
+            server.__version__ = original
+
     def test_summary(self):
         status, payload, _ = self.call("GET", "/api/summary")
         self.assertEqual(status, 200)

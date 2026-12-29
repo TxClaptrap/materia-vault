@@ -1,6 +1,6 @@
 ﻿# Contributing
 
-Gracias por querer mejorar FF-MTG. Es un proyecto local, sin dependencias
+Gracias por querer mejorar Materia Vault. Es un proyecto local, sin dependencias
 externas y pensado para ejecutarse en Windows con Python 3.10+.
 
 ## Requisitos

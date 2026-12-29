@@ -106,6 +106,7 @@ puerto libre, abre la ventana y actualiza el código sin tocar `data/`.
 - [`docs/architecture.md`](docs/architecture.md) — cómo está montado por dentro.
 - [`docs/build.md`](docs/build.md) — portable, `.exe` y release.
 - [`CHANGELOG.md`](CHANGELOG.md) — cambios por versión.
+- [`VERSIONING.md`](VERSIONING.md) — política de versionado y releases.
 
 ## Datos y privacidad
 

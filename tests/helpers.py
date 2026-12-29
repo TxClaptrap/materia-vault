@@ -8,6 +8,7 @@ import os
 import sys
 import tempfile
 import unittest
+from contextlib import contextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -21,6 +22,21 @@ FIXTURES = ROOT / "fixtures"
 
 def load_fixture_cards() -> list[dict]:
     return json.loads((FIXTURES / "scryfall_cards.json").read_text(encoding="utf-8"))
+
+
+@contextmanager
+def aislar_settings():
+    """Usa un config/settings.json temporal para no tocar el real."""
+    old = os.environ.get("FFMTG_SETTINGS_FILE")
+    with tempfile.TemporaryDirectory(prefix="ffmtg-settings-") as tmp:
+        os.environ["FFMTG_SETTINGS_FILE"] = str(Path(tmp) / "settings.json")
+        try:
+            yield Path(tmp) / "settings.json"
+        finally:
+            if old is None:
+                os.environ.pop("FFMTG_SETTINGS_FILE", None)
+            else:
+                os.environ["FFMTG_SETTINGS_FILE"] = old
 
 
 class DbTestCase(unittest.TestCase):

@@ -29,5 +29,9 @@ __pycache__/
 *.csv
 !fixtures/*.csv
 
+# Espacio de trabajo local de OpenCode (memoria, no se publica)
+.opencode/
+AGENTS.md
+
 # Informe de cobertura generado por 'python -m app.cli coverage'
 docs/coverage.md

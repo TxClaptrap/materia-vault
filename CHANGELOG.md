@@ -4,7 +4,41 @@ Todas las versiones relevantes de Materia Vault. Formato basado en
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado
 [semver](https://semver.org/lang/es/).
 
-## [0.1.0] — 2026-12-26
+## [Unreleased]
+
+### Added
+
+- Aislamiento por instalación: `data/.instance` y `/api/health`; el lanzador
+  reutiliza su servidor si ya está arrancado o busca otro puerto libre.
+- `crear-exe.ps1`: opciones `-Limpio` y `-Payload` para reutilizar un portable.
+- `crear-portable.ps1 -Limpio`: cura candidatas y audita el catálogo contra
+  `all_cards` antes de empaquetar.
+- Paginador con números, primera/última página y salto de 10.
+- Datos de prueba con precios reales de Scryfall y páginas que se recolocan si
+  la página actual ya no existe.
+- `VERSION` como fuente única de la versión; `VERSIONING.md` y este
+  `[Unreleased]`.
+
+### Changed
+
+- Sin `backdrop-filter` en CSS (menos CPU y sin parpadeo); el resumen ya no
+  parpadea al refrescarse y deja de sondear la sincronización al salir de
+  Avanzado.
+- Diálogo de confirmación propio (`askConfirm`) en lugar de `confirm()` nativo.
+- `config/settings.json` ya no se cuela en el portable público (`-Limpio`).
+- El lanzador `.exe` actualiza también `VERSION`, `LICENSE`, `ATTRIBUTION.md`
+  y `CHANGELOG.md`, y no pisa `config/settings.json` al actualizar el código.
+- `/api/health` publica la versión real de `app.__version__`.
+
+### Fixed
+
+- El servidor muere con el lanzador `.exe` (Job Object de Windows).
+- Los tests de backup y precios ya no reescriben `config/settings.json`: usan
+  un fichero temporal (`aislar_settings`) como el resto de la suite.
+- Documentación de build actualizada: `MateriaVault.exe`, carpeta
+  `MateriaVault` y sin mención a una regla de firewall que ya no existe.
+
+## [0.1.0] - 2026-12-26
 
 Primera versión pública.
 
@@ -45,3 +79,6 @@ Primera versión pública.
 - El histórico de valor empieza el día en que se usa la app: Scryfall solo
   publica el precio del día.
 - Proyecto fan content no oficial: ver `ATTRIBUTION.md`.
+
+[Unreleased]: https://github.com/TxClaptrap/materia-vault/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/TxClaptrap/materia-vault/releases/tag/v0.1.0

@@ -55,13 +55,19 @@ New-Item -ItemType Directory -Force -Path (Join-Path $build "data\logs") | Out-N
 
 $items = @("app", "web", "config", "fixtures", "docs", "runtime",
            "iniciar.bat", "iniciar.ps1", "README.md", "LICENSE",
-           "ATTRIBUTION.md", "CHANGELOG.md", ".gitignore")
+           "ATTRIBUTION.md", "CHANGELOG.md", "VERSION", ".gitignore")
 foreach ($item in $items) {
     $source = Join-Path $root $item
     if (Test-Path $source) {
         Write-Step "copiando $item"
         Copy-Item -Path $source -Destination $build -Recurse -Force
     }
+}
+
+if ($Limpio) {
+    # Los ajustes personales nunca viajan en la version publica.
+    $personalSettings = Join-Path $build "config\settings.json"
+    if (Test-Path $personalSettings) { Remove-Item $personalSettings -Force }
 }
 
 # --- limpieza de basura de Python ------------------------------------------

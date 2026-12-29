@@ -5,9 +5,9 @@ from __future__ import annotations
 
 import unittest
 
-from tests.helpers import DbTestCase, load_fixture_cards
+from tests.helpers import DbTestCase, aislar_settings, load_fixture_cards
 
-from app import collection, db, prices
+from app import collection, config, db, prices
 
 CID_EN = "11111111-1111-4111-8111-111111111111"
 CID_JA = "11111111-1111-4111-8111-111111111112"
@@ -179,20 +179,11 @@ class TestAutoUpdate(DbTestCase):
         self.assertGreater(stats["cards"], 0)
 
     def test_se_puede_desactivar(self):
-        from app import config
-
-        settings_file = config.SETTINGS_FILE
-        previous = settings_file.read_text(encoding="utf-8") if settings_file.exists() else None
-        try:
+        with aislar_settings():
             config.save_settings({"prices_auto_update": False})
             client = FakeCollection(self.cards)
             self.assertIsNone(prices.maybe_auto_update(self.conn, client, 24))
             self.assertEqual(client.batches, [])
-        finally:
-            if previous is None:
-                settings_file.unlink(missing_ok=True)
-            else:
-                settings_file.write_text(previous, encoding="utf-8")
 
     def test_sync_prices_limitado_por_set(self):
         client = FakeCollection(load_fixture_cards())

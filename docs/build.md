@@ -19,7 +19,7 @@ desarrolla y se prueba igual:
 
 ```bash
 cd /mnt/c/Claptrap/proyectos/ff-mtg
-python3 -m unittest discover -s tests -t .   # 694 OK
+python3 -m unittest discover -s tests -t .   # 701 OK
 python3 -m app.cli serve --open              # http://127.0.0.1:8765
 ```
 
@@ -61,8 +61,12 @@ python -m unittest discover -s tests -t .
 Salida: `dist\materia-vault-portable-AAAAMMDD-HHMMSS.zip`.
 
 El ZIP contiene `app/`, `web/`, `config/`, `fixtures/`, `docs/`, `runtime/`,
-los lanzadores (`iniciar.bat`, `iniciar.ps1`), el README y `data/ffmtg.db`.
+los lanzadores (`iniciar.bat`, `iniciar.ps1`), `README.md`, `LICENSE`,
+`ATTRIBUTION.md`, `CHANGELOG.md`, `VERSION` y `data/ffmtg.db`.
 Nunca incluye `data/cache/bulk`, `data/backups` ni `data/logs`.
+
+`config/settings.json` solo se copia en la **copia personal**; la versión
+pública (`-Limpio`) lo excluye siempre para no filtrar ajustes del usuario.
 
 ## .exe de escritorio
 
@@ -78,8 +82,10 @@ Cómo funciona:
    manifiesto DPI.
 2. El payload (código + web + runtime + imágenes) se comprime y se **pega al
    final del `.exe`** con 8 bytes de longitud al final.
-3. Al arrancar, el lanzador comprueba la versión del payload: si es más nueva
-   que la del `data\` del usuario, actualiza el código **sin tocar `data/`**.
+3. Al arrancar, el lanzador comprueba la fecha del payload: si es más nueva
+   que la instalada, actualiza el código **sin tocar `data/` ni
+   `config/settings.json`**. También refresca `VERSION`, `LICENSE`,
+   `ATTRIBUTION.md` y `CHANGELOG.md`.
 4. Busca un puerto libre, arranca `python -m app.cli serve --port N` y abre la
    ventana WebView2.
 
@@ -87,9 +93,6 @@ Si el puerto 8765 ya está ocupado por **otra** instalación (otro `.exe`, un
 portable, o cualquier otro programa), el lanzador no se engancha: arranca su
 propio servidor en el siguiente puerto libre. Lo decide comparando el
 identificador de `data/.instance` con el que publica `/api/health`.
-
-El `.exe` crea una regla de firewall por puerto para no volver a preguntar cada
-vez que cambia el puerto.
 
 ## Iconos y tipografía
 
@@ -102,11 +105,19 @@ vez que cambia el puerto.
 
 ## Publicar una release
 
+Sigue `VERSIONING.md`: SemVer `X.Y.Z`, `VERSION` con una línea sin `v` y
+`CHANGELOG.md` en Keep a Changelog.
+
+1. Pasar `## [Unreleased]` a `## [X.Y.Z] - AAAA-MM-DD` en `CHANGELOG.md`.
+2. Actualizar `VERSION` y hacer el commit de release (`Release vX.Y.Z`).
+3. Crear el tag anotado y empujar rama y tag.
+4. Crear la GitHub Release y subir el `.exe` y el portable.
+
 ```powershell
-git tag -a v0.1.0 -m "Materia Vault 0.1.0"
-git push origin v0.1.0
-gh release create v0.1.0 dist\materia-vault-portable-*.zip --title "Materia Vault 0.1.0" --notes-file CHANGELOG.md
+git tag -a vX.Y.Z -m "vX.Y.Z"
+git push origin main --tags
+gh release create vX.Y.Z dist\MateriaVault.exe dist\materia-vault-portable-*.zip --title "vX.Y.Z" --notes-file docs\releases\vX.Y.Z.md
 ```
 
-El repositorio **no contiene imágenes ni datos**: el portable se genera y se
-sube como asset de la release.
+El repositorio **no contiene imágenes ni datos**: el `.exe` y el portable se
+generan y se suben como assets de la release.
